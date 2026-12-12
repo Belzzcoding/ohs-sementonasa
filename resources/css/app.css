@@ -29,3 +29,199 @@
         overflow: hidden;
     }
 }
+
+#ohs {
+    --ease-ohs: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+/* Menjaga posisi konten ketika scrollbar menghilang */
+html:has(#ohs) {
+    scrollbar-gutter: stable;
+}
+
+/* Mencegah halaman belakang ikut scroll saat modal terbuka */
+#ohs:has(dialog[open]) {
+    overflow: hidden;
+}
+
+/* SIDEBAR DESKTOP */
+#sidebar {
+    transition: margin-left 280ms var(--ease-ohs);
+}
+
+#sidebar[inert] {
+    margin-left: -16rem;
+}
+
+
+/* BUTTON DAN ELEMEN INTERAKTIF */
+#ohs :is(
+    button,
+    summary,
+    select,
+    nav a[href]
+) {
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 200ms ease,
+        translate 200ms var(--ease-ohs),
+        scale 140ms ease;
+}
+
+/* Efek ketika tombol ditekan */
+#ohs :is(button, summary):active {
+    scale: 0.98;
+}
+
+/* Fokus keyboard */
+#ohs :is(
+    button,
+    summary,
+    select,
+    a
+):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}
+
+
+/* ANIMASI KARTU KPI */
+@media (hover: hover) {
+    #ohs button[data-open^="kpi-"]:hover {
+        translate: 0 -3px;
+        border-color: #93c5fd;
+        box-shadow:
+            0 8px 20px rgb(15 23 42 / 7%),
+            0 2px 5px rgb(15 23 42 / 4%);
+    }
+}
+
+/* Saat kartu KPI ditekan */
+#ohs button[data-open^="kpi-"]:active {
+    translate: 0 0;
+    scale: 0.985;
+}
+
+
+/* DROPDOWN PROFIL */
+/* Animasi ikon panah */
+#profile summary svg:last-child {
+    transition: rotate 180ms var(--ease-ohs);
+}
+
+#profile[open] summary svg:last-child {
+    rotate: 180deg;
+}
+
+/* Animasi posisi dropdown */
+#profile > div {
+    translate: 0 -6px;
+
+    transition: translate 180ms var(--ease-ohs);
+}
+
+#profile[open] > div {
+    translate: 0 0;
+}
+
+#profile:not([open]) > div {
+    pointer-events: none;
+}
+
+/* Warna tombol ketika dropdown terbuka */
+#profile[open] summary {
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+
+/* ANIMASI DETAILS DAN ACCORDION */
+#ohs details::details-content {
+    opacity: 0;
+    transition:
+        opacity 180ms ease,
+        height 240ms var(--ease-ohs),
+        content-visibility 240ms allow-discrete;
+}
+
+#ohs details[open]::details-content {
+    opacity: 1;
+}
+
+/* Accordion perhitungan skor total */
+#ohs main details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    height: 0;
+}
+
+#ohs main details[open]::details-content {
+    height: auto;
+}
+
+
+/* MODAL PROFIL DAN KPI */
+#ohs dialog,
+#ohs dialog::backdrop {
+    opacity: 0;
+    transition:
+        opacity 200ms ease,
+        transform 250ms var(--ease-ohs),
+        display 250ms allow-discrete,
+        overlay 250ms allow-discrete;
+}
+
+/* Posisi awal modal */
+#ohs dialog {
+    transform: translateY(12px) scale(0.98);
+}
+
+/* Posisi awal sidebar mobile */
+#ohs #drawer {
+    transform: translateX(-100%);
+}
+
+/* Kondisi modal sudah terbuka */
+#ohs dialog[open],
+#ohs #drawer[open],
+#ohs dialog[open]::backdrop {
+    opacity: 1;
+    transform: none;
+}
+
+/* Mencegah interaksi ketika animasi penutupan berlangsung */
+#ohs dialog:not([open]),
+#ohs dialog:not([open])::backdrop {
+    pointer-events: none;
+}
+
+
+/* ANIMASI SAAT MODAL MULAI DIBUKA */
+@starting-style {
+    #ohs dialog[open],
+    #ohs dialog[open]::backdrop {
+        opacity: 0;
+    }
+
+    #ohs dialog[open] {
+        transform: translateY(12px) scale(0.98);
+    }
+
+    #ohs #drawer[open] {
+        transform: translateX(-100%);
+    }
+}
+
+
+/* AKSESIBILITAS */
+@media (prefers-reduced-motion: reduce) {
+    #ohs *,
+    #ohs dialog::backdrop,
+    #ohs details::details-content {
+        transition: none !important;
+        animation: none !important;
+    }
+}

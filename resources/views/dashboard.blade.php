@@ -1,47 +1,6 @@
 @extends('layout.master')
 @section('title', 'Dashboard Utama Unit OHS')
 
-{{-- Filter navbar --}}
-@section('filters')
-    <form id="period" method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2 text-xs text-slate-500 sm:gap-3">
-
-        {{-- Filter tahun --}}
-        <label for="tahun">
-            Tahun
-            <select id="tahun" name="tahun" class="ml-1 cursor-pointer rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none">
-                <option value="2026">2026</option>
-            </select>
-        </label>
-
-        {{-- Filter bulan --}}
-        <label for="bulan">
-            Bulan
-            <select id="bulan" name="bulan" class="ml-1 cursor-pointer rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none">
-                @foreach ($months as $i => $name)
-                    <option value="{{ $i + 1 }}" @selected($i + 1 === $month)>
-                        {{ substr($name, 0, 3) }}
-                    </option>
-                @endforeach
-            </select>
-        </label>
-
-        {{-- Terakhir diperbarui --}}
-        <div class="hidden text-right sm:block">
-            <span class="block text-xs text-slate-500">
-                Terakhir diperbarui
-            </span>
-
-            <strong class="block text-[13px] text-slate-900">
-                24 November 2026
-            </strong>
-        </div>
-
-        {{-- Refresh --}}
-        <button type="submit" aria-label="Muat ulang data" title="Muat ulang data" class="ml-auto cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-900 transition hover:bg-slate-100">
-            <i data-lucide="refresh-cw" class="size-5"></i>
-        </button>
-    </form>
-@endsection
 
 @section('content')
     @php
@@ -53,6 +12,37 @@
             3
         );
     @endphp
+
+    {{-- Filter Periode --}}
+    <form id="period" method="GET" action="{{ route('dashboard') }}" class="mb-5 grid grid-cols-2 gap-3 text-sm text-slate-600 sm:flex sm:gap-4">
+        {{-- Filter tahun --}}
+        <label for="tahun" class="grid gap-1 sm:flex sm:items-center sm:gap-2">
+            <span class="font-medium">
+                Tahun
+            </span>
+
+            <select id="tahun" name="tahun" class="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-900 hover:border-slate-300 focus:border-blue-500 sm:py-2">
+                <option value="2026">
+                    2026
+                </option>
+            </select>
+        </label>
+
+        {{-- Filter bulan --}}
+        <label for="bulan" class="grid gap-1 sm:flex sm:items-center sm:gap-2">
+            <span class="font-medium">
+                Bulan
+            </span>
+
+            <select id="bulan" name="bulan" class="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-900 hover:border-slate-300 focus:border-blue-500 sm:py-2">
+                @foreach ($months as $name)
+                    <option value="{{ $loop->iteration }}" @selected($loop->iteration === $month)>
+                        {{ $name }}
+                    </option>
+                @endforeach
+            </select>
+        </label>
+    </form>
 
     {{-- SKOR TOTAL SAFETY PERFORMANCE --}}
     <section class="rounded-xl border border-slate-200 border-l-4 border-l-blue-600 bg-white p-5 shadow-xs">
@@ -211,19 +201,11 @@
         </p>
     </div>
 
-    {{-- ========================================= --}}
     {{-- KARTU INDIKATOR KPI --}}
-    {{-- ========================================= --}}
-
-    <div
-        class="grid grid-cols-1 gap-4
-               sm:grid-cols-2 lg:grid-cols-4"
-    >
-
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @forelse ($cards as $card)
-
             {{-- Kartu KPI --}}
-            <button type="button" data-open="kpi-{{ $loop->index }}" class="flex cursor-pointer flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs transition duration-200 hover:border-blue-400 hover:shadow-md">
+            <button type="button" data-open="kpi-{{ $loop->index }}" class="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xs">
                 {{-- Ikon dan judul --}}
                 <span class="flex items-center gap-3">
                     <span class="shrink-0 rounded-lg bg-blue-50 p-2 text-blue-600">
@@ -313,8 +295,8 @@
         @endforelse
     </div>
 
-    {{-- Keterangan selama pengembangan --}}
-    <p class="mt-4 text-xs text-slate-500">
-        Data contoh · PRD dan referensi tampilan 2026
+    {{-- Footer --}}
+    <p class="mt-4 text-xs text-slate-500 text-center">
+        Copyright &copy; 2026 PT Sementonasa · Build by Abel
     </p>
 @endsection

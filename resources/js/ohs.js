@@ -12,7 +12,6 @@ import {
     ChevronRight,
     User,
     LogOut,
-    RefreshCw,
     ShieldAlert,
     Activity,
     Gauge,
@@ -39,7 +38,6 @@ createIcons({
         ChevronRight,
         User,
         LogOut,
-        RefreshCw,
         ShieldAlert,
         Activity,
         Gauge,
@@ -65,30 +63,39 @@ const account = el("account");
 // Sidebar desktop dan mobile
 const wide = window.matchMedia("(min-width: 80rem)");
 
+/** Sinkronisasi status sidebar. */
 function syncSidebar() {
+    const isOpen = wide.matches ? !sidebar.inert : drawer.open;
     menu.setAttribute("aria-controls", wide.matches ? "sidebar" : "drawer");
-    menu.setAttribute(
-        "aria-expanded",
-        wide.matches ? !sidebar.hidden : drawer.open,
-    );
+    menu.setAttribute("aria-expanded", String(isOpen));
 }
 
-menu.addEventListener("click", () => {
+/** Membuka atau menutup sidebar. */
+function toggleSidebar() {
     if (wide.matches) {
-        sidebar.hidden = !sidebar.hidden;
+        // Sidebar desktop.
+        sidebar.inert = !sidebar.inert;
     } else {
+        // Sidebar mobile.
         drawer.showModal();
+    }
+    syncSidebar();
+}
+
+/** Event tombol hamburger. */
+menu.addEventListener("click", toggleSidebar);
+/** Sinkronisasi ketika sidebar mobile ditutup. */
+drawer.addEventListener("close", syncSidebar);
+
+/** Menutup drawer ketika ukuran layar berubah. */
+wide.addEventListener("change", () => {
+    if (drawer.open) {
+        drawer.close();
     }
     syncSidebar();
 });
 
-drawer.addEventListener("close", syncSidebar);
-
-wide.addEventListener("change", () => {
-    drawer.close();
-    syncSidebar();
-});
-
+/** Inisialisasi awal. */
 syncSidebar();
 
 // Dropdown profil dan modal
@@ -112,6 +119,7 @@ document.addEventListener("click", (event) => {
     }
 });
 
+// Menutup dropdown menggunakan Escape.
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && profile.open) {
         profile.open = false;
@@ -226,6 +234,13 @@ if (trendCanvas) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? false
+                : {
+                    duration: 350,
+                    easing: "easeOutCubic",
+                },
             locale: "id-ID",
 
             interaction: {
