@@ -1,91 +1,40 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>@yield('title')</title>
-    @vite('resources/css/app.css')
+    <title>@yield('title') · OHS</title>
+
+    <link rel="icon" type="image/png" href="{{ asset('assets/img/logo-k3.png') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('styles')
 </head>
-<body class="h-full">
-    <div class="min-h-full">
 
-        {{-- Komponen navbar --}}
-        <x-navbar></x-navbar>
+<body class="flex min-h-dvh bg-slate-50 text-slate-900 antialiased font-[Inter_Variable,system-ui,sans-serif]">
+    {{-- Sidebar desktop --}}
+    <aside id="sidebar" class="sticky top-0 hidden h-dvh w-64 shrink-0 xl:block">
+        <x-sidebar />
+    </aside>
 
-        <main>
-            <div class="content">
-                @yield('content')
-            </div>
+    {{-- Sidebar mobile --}}
+    <dialog id="drawer" aria-label="Menu utama" class="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-64 backdrop:bg-slate-950/50">
+        <x-sidebar />
+    </dialog>
+
+    {{-- Area utama --}}
+    <div class="min-w-0 flex-1">
+        {{-- Navbar --}}
+        <x-navbar>
+            @yield('filters')
+        </x-navbar>
+
+        {{-- Konten halaman --}}
+        <main class="p-4 sm:p-6 xl:pl-8">
+            @yield('content')
         </main>
     </div>
-
-    <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const toggleBtn = document.querySelector('[data-mobile-menu-toggle]');
-    if (!toggleBtn) return;
-
-    const targetId = toggleBtn.getAttribute('data-mobile-menu-toggle');
-    const menu     = document.getElementById(targetId);
-    if (!menu) return;
-
-    const iconHamburger = toggleBtn.querySelector('.icon-hamburger');
-    const iconClose     = toggleBtn.querySelector('.icon-close');
-
-    function setMenuState(isOpen) {
-        menu.dataset.open = isOpen ? 'true' : 'false';
-
-        if (isOpen) {
-            // buka menu
-            menu.classList.remove('hidden');
-            menu.style.maxHeight = menu.scrollHeight + 'px';
-            menu.classList.remove('opacity-0');
-            menu.classList.add('opacity-100');
-
-            if (iconHamburger && iconClose) {
-                iconHamburger.classList.add('hidden');
-                iconClose.classList.remove('hidden');
-            }
-
-            toggleBtn.setAttribute('aria-expanded', 'true');
-        } else {
-            // tutup menu
-            menu.style.maxHeight = '0px';
-            menu.classList.remove('opacity-100');
-            menu.classList.add('opacity-0');
-
-            // setelah animasi selesai, baru di-hidden
-            setTimeout(function () {
-                if (menu.dataset.open === 'false') {
-                    menu.classList.add('hidden');
-                }
-            }, 250);
-
-            if (iconHamburger && iconClose) {
-                iconHamburger.classList.remove('hidden');
-                iconClose.classList.add('hidden');
-            }
-
-            toggleBtn.setAttribute('aria-expanded', 'false');
-        }
-    }
-
-    // set state awal: tertutup
-    setMenuState(false);
-
-    // klik tombol → toggle
-    toggleBtn.addEventListener('click', function () {
-        const currentlyOpen = menu.dataset.open === 'true';
-        setMenuState(!currentlyOpen);
-    });
-
-    // klik link dalam menu → tutup
-    menu.querySelectorAll('a').forEach(function (link) {
-        link.addEventListener('click', function () {
-            setMenuState(false);
-        });
-    });
-});
-</script>
+    @stack('scripts')
 </body>
 </html>
