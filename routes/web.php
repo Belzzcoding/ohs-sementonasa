@@ -1,7 +1,27 @@
 <?php
 
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Middleware\CheckOhsSession;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+
+// Guest Routes (pengguna belum login)
+Route::middleware('guest')->group(function () {
+    Route::view('/', 'auth.login')
+        ->name('login');
+
+    Route::post('/login', [LoginController::class,'store'])
+        ->name('login.store');
+});
+
+// Authenticated Routes (pengguna sudah login)
+Route::middleware(['auth', CheckOhsSession::class])->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'index'])
+        ->name('dashboard');
+
+    // logout
+    Route::post('/logout', [LoginController::class, 'destroy'])
+        ->name('logout');
 });
