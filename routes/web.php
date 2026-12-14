@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DokumenController;
+use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
 use Illuminate\Auth\Events\Login;
@@ -34,4 +35,8 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // Dokumen
     Route::get('/dokumen', DokumenController::class)
         ->name('dokumen');
+
+    // Karyawan
+    Route::get('/karyawan', KaryawanController::class)
+        ->name('karyawan');
 });

@@ -329,3 +329,8 @@ if (document.getElementById("sot")) {
 if (document.getElementById("doc-search")) {
     import("./dokumen.js");
 }
+
+// KARYAWAN
+if(document.getElementById("emp-data")) {
+    import("./karyawan.js");
+}
