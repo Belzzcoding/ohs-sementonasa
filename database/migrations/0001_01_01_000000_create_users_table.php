@@ -17,6 +17,10 @@ return new class extends Migration
             $table->string('email', 255)->unique();
             $table->string('username', 255)->unique();
             $table->string('password', 255);
+            $table->string('jabatan', 100)->nullable();
+            $table->timestamp('last_login_at')->nullable();
+            $table->unsignedInteger('session_version')->default(0);
+            $table->softDeletes();
             $table->boolean('active')->default(true);
 
             $table->rememberToken();

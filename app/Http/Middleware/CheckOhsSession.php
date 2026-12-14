@@ -9,37 +9,21 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckOhsSession
 {
-    public function handle(
-        Request $request,
-        Closure $next
-    ): Response {
+    public function handle(Request $request, Closure $next): Response
+    {
         $user = $request->user();
-
-        $expiresAt = $request->session()->get(
-            'ohs_expires_at',
-            0
-        );
-
-        // Periksa status akun dan masa berlaku sesi.
-        if (! $user->active || now()->timestamp >= $expiresAt) {
+        if (! $user->active ||
+            $user->session_version !== $request->session()->get('ohs_session_version', 0) ||
+            now()->timestamp >= $request->session()->get('ohs_expires_at', 0)) {
             Auth::logout();
-
             $request->session()->invalidate();
-
             $request->session()->regenerateToken();
 
-            return to_route('login')->withErrors([
-                'login' => 'Sesi berakhir. Silakan masuk kembali.',
-            ]);
+            return to_route('login')->withErrors(['login' => 'Sesi berakhir. Silakan masuk kembali.']);
         }
 
         $response = $next($request);
-
-        // Mencegah penyimpanan halaman internal dalam cache.
-        $response->headers->set(
-            'Cache-Control',
-            'private, no-store'
-        );
+        $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
     }

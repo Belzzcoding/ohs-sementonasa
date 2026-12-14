@@ -2,27 +2,20 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['nama_lengkap', 'email', 'username', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Fillable(['nama_lengkap', 'username', 'email', 'jabatan', 'password'])]
+#[Hidden(['password', 'remember_token', 'session_version'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable, SoftDeletes;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected $table = 'users';
     protected $primaryKey = 'id_user';
 
     protected function casts(): array
@@ -30,6 +23,8 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'active' => 'boolean',
+            'last_login_at' => 'datetime',
+            'session_version' => 'integer',
         ];
     }
 }

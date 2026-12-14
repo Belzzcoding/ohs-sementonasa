@@ -54,18 +54,13 @@ class LoginController extends Controller
 
         // Memperbarui  ID sesi setelah login berhasil
         $request->session()->regenerate();
-
-        // Menyimpan waktu login
-        $request->session()->put(
-            'ohs_login_at',
-            now()->timestamp
-        );
-
-        // Menyimpan batas waktu sesi
-        $request->session()->put(
-            'ohs_expires_at',
-            now()->addHours(8)->timestamp
-        );
+        $user = $request->user();
+        $user->last_login_at = now();
+        $user->save();
+        $request->session()->put([
+            'ohs_expires_at' => now()->addHours(8)->timestamp,
+            'ohs_session_version' => $user->session_version,
+        ]);
 
         return to_route('dashboard');
     }

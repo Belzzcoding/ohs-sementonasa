@@ -8,15 +8,20 @@ class KaryawanController extends Controller
 {
     public function __invoke(): View
     {
-        // Data sementara untuk pengembangan tampilan.
         $roster = app()->environment('local', 'testing')
-            ? [
-                '2026-09' => $this->sample(),
-            ]
+            ? ['2026-09' => $this->sample()]
             : [];
 
-        $view = request()->routeIs('kelola.karyawan.index') ? 'kelola.karyawan.index' : 'karyawan.index';
-        return view($view, compact('roster'));
+        if (request()->routeIs('kelola.karyawan.index')) {
+            return view('kelola.karyawan.index', compact('roster'));
+        }
+
+        $summary = collect($roster)->map(fn ($rows) => collect($rows)->countBy('departemen'));
+        if (! request()->user()->can('karyawan.detail')) {
+            $roster = [];
+        }
+
+        return view('karyawan.index', compact('roster', 'summary'));
     }
 
     /**

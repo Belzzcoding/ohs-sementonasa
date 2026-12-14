@@ -1,7 +1,7 @@
 @extends('layout.app')
 
 @section('navbar-action')
-    @can('kelola.preview')
+    @can('kelola.view')
         @php
             $module = match (request()->route()->getName()) {
                 'dashboard' => 'kpi',

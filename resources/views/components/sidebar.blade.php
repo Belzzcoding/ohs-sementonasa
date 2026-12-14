@@ -13,7 +13,7 @@
             </a>
         @endforeach
 
-        @can('kelola.preview')
+        @can('kelola.view')
             <p class="ohs-nav-label mt-3 border-t border-white/10 pt-5!">Pengelolaan</p>
             <details class="ohs-subnav group" @if(request()->routeIs('kelola.*')) open @endif>
                 <summary class="ohs-nav-link list-none group-open:text-white">
@@ -29,15 +29,23 @@
                     @endforeach
                 </div>
             </details>
-            <p class="ohs-nav-label mt-3 border-t border-white/10 pt-5!">Pengaturan</p>
-            @foreach (['user-cog' => 'Manajemen Pengguna', 'history' => 'Riwayat Aktivitas'] as $icon => $label)
-                <span class="flex items-center gap-2.5 px-3 py-2.5 text-[13px] text-slate-400" aria-disabled="true" title="Belum tersedia">
-                    <i data-lucide="{{ $icon }}" class="size-4"></i>{{ $label }}
-                    <i data-lucide="lock-keyhole" class="ml-auto size-3.5"></i>
-                    <span class="sr-only">Belum tersedia</span>
-                </span>
-            @endforeach
         @endcan
+
+        @canany(['pengguna.manage', 'aktivitas.view'])
+            <p class="ohs-nav-label mt-3 border-t border-white/10 pt-5!">Pengaturan</p>
+            @can('pengguna.manage')
+                <a href="{{ route('pengguna.index') }}" class="ohs-nav-link"
+                    @if(request()->routeIs('pengguna.*')) aria-current="page" @endif>
+                    <i data-lucide="user-cog" class="size-4.5"></i>Manajemen Pengguna
+                </a>
+            @endcan
+            @can('aktivitas.view')
+                <span class="flex items-center gap-3 px-3 py-3 text-slate-400" aria-disabled="true" title="Belum tersedia">
+                    <i data-lucide="history" class="size-4.5"></i>Riwayat Aktivitas
+                    <i data-lucide="lock-keyhole" class="ml-auto size-3.5"></i>
+                </span>
+            @endcan
+        @endcanany
     </nav>
     <form method="dialog" class="px-3 pb-3 xl:hidden">
         <button type="submit" class="w-full rounded-lg border border-white/30 py-2 text-sm">Tutup menu</button>

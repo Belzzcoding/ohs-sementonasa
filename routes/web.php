@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
+use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
 use Illuminate\Auth\Events\Login;
@@ -12,30 +13,26 @@ use Illuminate\Support\Facades\Route;
 
 // Guest Routes (pengguna belum login)
 Route::middleware('guest')->group(function () {
-    Route::view('/', 'auth.login')
-        ->name('login');
-
-    Route::post('/login', [LoginController::class,'store'])
-        ->name('login.store');
+    Route::view('/', 'auth.login')->name('login');
+    Route::post('/login', [LoginController::class,'store'])->name('login.store');
 });
 
 // Authenticated Routes (pengguna sudah login)
 Route::middleware(['auth', CheckOhsSession::class])->group(function () {
-    // Dashboard
-    Route::get('/dashboard', [AdminController::class, 'index'])
-        ->name('dashboard');
     // logout
-    Route::post('/logout', [LoginController::class, 'destroy'])
-        ->name('logout');
-    // SOT
-    Route::get('/laporan-sot', SotController::class)
-        ->name('sot');
-    // Dokumen
-    Route::get('/dokumen', DokumenController::class)
-        ->name('dokumen');
-    // Karyawan
-    Route::get('/karyawan', KaryawanController::class)
-        ->name('karyawan');
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::middleware('can:laporan.view')->group(function () {
+        // Dashboard
+        Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
+        // SOT
+        Route::get('/laporan-sot', SotController::class)->name('sot');
+        // Dokumen
+        Route::get('/dokumen', DokumenController::class)->name('dokumen');
+        // Karyawan
+        Route::get('/karyawan', KaryawanController::class)->name('karyawan');
+    });
+
 
     // Kelola Data
     Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.preview')->group(function (){
@@ -43,5 +40,14 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
         Route::get('/sot', SotController::class)->name('sot.index');
         Route::get('/dokumen', DokumenController::class)->name('dokumen.index');
         Route::get('/karyawan', KaryawanController::class)->name('karyawan.index');
+    });
+
+    // Kelola Pengguna
+    Route::middleware('can:pengguna.manage')->group(function () {
+        Route::resource('pengguna', PenggunaController::class)
+            ->parameters(['pengguna' => 'pengguna'])
+            ->only(['index', 'store', 'update', 'destroy']);
+        Route::patch('/pengguna/{pengguna}/pulihkan', [PenggunaController::class, 'restore'])
+            ->withTrashed()->name('pengguna.restore');
     });
 });

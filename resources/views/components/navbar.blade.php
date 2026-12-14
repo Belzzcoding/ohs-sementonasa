@@ -11,8 +11,7 @@
         </h1>
 
         {{-- Jam WITA --}}
-        <time id="clock" @unless(request()->routeIs('dashboard', 'sot')) hidden @endunless
-            class="text-xs text-slate-500 sm:text-[13px]"></time>
+        <time id="clock" class="text-xs text-slate-500 sm:text-[13px]"></time>
     </div>
     @yield('navbar-action')
 
@@ -77,6 +76,14 @@
             <dd class="font-medium">
                 {{ auth()->user()->email }}
             </dd>
+            <dt class="mt-2 text-slate-500">
+                Jabatan
+            </dt>
+            <dd>{{ auth()->user()->jabatan ?: "–" }}</dd>
+            <dt class="mt-2 text-slate-500">
+                Role
+            </dt>
+            <dd>{{ auth()->user()->getRoleNames()->first() ?: "–" }}</dd>
         </dl>
 
         {{-- Tombol tutup --}}

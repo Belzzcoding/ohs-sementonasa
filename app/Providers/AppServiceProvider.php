@@ -21,6 +21,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::define('kelola.preview', fn (User $user): bool => app()->environment('local', 'testing'));
+        //
     }
 }
