@@ -23,6 +23,10 @@ import {
     ArrowUpRight,
     ArrowDownRight,
     Minus,
+    ClipboardList,
+    ShieldCheck,
+    TriangleAlert,
+    Target,
 } from "lucide";
 
 // Inisialisasi ikon Lucide
@@ -49,6 +53,10 @@ createIcons({
         ArrowUpRight,
         ArrowDownRight,
         Minus,
+        ClipboardList,
+        ShieldCheck,
+        TriangleAlert,
+        Target,
     },
 });
 
@@ -238,9 +246,9 @@ if (trendCanvas) {
                 .matches
                 ? false
                 : {
-                    duration: 350,
-                    easing: "easeOutCubic",
-                },
+                      duration: 350,
+                      easing: "easeOutCubic",
+                  },
             locale: "id-ID",
 
             interaction: {
@@ -310,4 +318,9 @@ if (trendCanvas) {
             },
         },
     });
+}
+
+// LAPORAN SOT
+if (document.getElementById("sot")) {
+    import("./sot.js");
 }

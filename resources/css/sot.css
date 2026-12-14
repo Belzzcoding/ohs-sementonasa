@@ -1,0 +1,59 @@
+/* LAPORAN SOT */
+/* Panel utama */
+#sot .sot-panel {
+    @apply min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6;
+}
+
+/* Judul panel */
+#sot h2 {
+    @apply text-lg font-semibold text-slate-900;
+}
+
+/* Label filter */
+#sot label {
+    @apply min-w-0 text-xs text-slate-500;
+}
+
+/* Dropdown filter */
+#sot select {
+    @apply mt-1 block w-full truncate rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-900 hover:border-slate-300 focus:border-blue-500;
+}
+
+/* Modal detail */
+#sot dialog {
+    @apply m-auto w-96 max-w-[92vw] rounded-xl bg-white p-6 text-sm leading-6 text-slate-700 shadow-lg backdrop:bg-slate-950/50;
+}
+
+/* Tombol tampilkan semua dan tutup modal */
+#sot .more,
+#sot dialog button {
+    @apply mt-4 rounded-lg border border-blue-600 px-3 py-2 text-blue-600 hover:bg-blue-50;
+}
+
+/* Sembunyikan Workgroup setelah urutan kelima */
+#workgroups:not(.expanded) [data-extra] {
+    display: none;
+}
+
+/* Animasi interaksi kartu */
+#sot button[data-open] {
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 200ms ease,
+        translate 200ms var(--ease-ohs),
+        scale 140ms ease;
+}
+
+@media (hover: hover) {
+    #sot button[data-open]:hover {
+        translate: 0 -2px;
+    }
+}
+
+/* Tampilan mobile */
+@media (width < 40rem) {
+    #departments:not(.expanded) [data-extra] {
+        display: none;
+    }
+}

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Route;
@@ -24,4 +25,8 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // logout
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout');
+
+    // SOT
+    Route::get('/laporan-sot', SotController::class)
+        ->name('sot');
 });
