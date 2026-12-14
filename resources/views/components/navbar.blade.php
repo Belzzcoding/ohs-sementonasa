@@ -11,8 +11,10 @@
         </h1>
 
         {{-- Jam WITA --}}
-        <time id="clock" class="mt-1 block text-xs text-slate-500 sm:text-[13px]"></time>
+        <time id="clock" @unless(request()->routeIs('dashboard', 'sot')) hidden @endunless
+            class="text-xs text-slate-500 sm:text-[13px]"></time>
     </div>
+    @yield('navbar-action')
 
     {{-- Dropdown profil --}}
     <details id="profile" class="relative shrink-0">

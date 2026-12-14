@@ -17,9 +17,7 @@ class DokumenController extends Controller
         // Menghitung jumlah seluruh dokumen.
         $total = array_sum(array_map('count', $groups));
 
-        return view('dokumen.index', compact(
-            'groups',
-            'total'
-        ));
+        $view = request()->routeIs('kelola.dokumen.index') ? 'kelola.dokumen.index' : 'dokumen.index';
+        return view($view, compact('groups', 'total'));
     }
 }

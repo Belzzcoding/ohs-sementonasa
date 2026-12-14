@@ -21,22 +21,27 @@ Route::middleware('guest')->group(function () {
 
 // Authenticated Routes (pengguna sudah login)
 Route::middleware(['auth', CheckOhsSession::class])->group(function () {
+    // Dashboard
     Route::get('/dashboard', [AdminController::class, 'index'])
         ->name('dashboard');
-
     // logout
     Route::post('/logout', [LoginController::class, 'destroy'])
         ->name('logout');
-
     // SOT
     Route::get('/laporan-sot', SotController::class)
         ->name('sot');
-
     // Dokumen
     Route::get('/dokumen', DokumenController::class)
         ->name('dokumen');
-
     // Karyawan
     Route::get('/karyawan', KaryawanController::class)
         ->name('karyawan');
+
+    // Kelola Data
+    Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.preview')->group(function (){
+        Route::get('/kpi', [AdminController::class, 'index'])->name('kpi.index');
+        Route::get('/sot', SotController::class)->name('sot.index');
+        Route::get('/dokumen', DokumenController::class)->name('dokumen.index');
+        Route::get('/karyawan', KaryawanController::class)->name('karyawan.index');
+    });
 });

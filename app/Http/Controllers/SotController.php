@@ -151,19 +151,10 @@ class SotController extends Controller
             array_column($list, 1)
         );
 
-
-        return view('sot.index', compact(
-            'period',
-            'departments',
-            'groups',
-            'loc',
-            'dept',
-            'wg',
-            'bars',
-            'list',
-            'observers',
-            'safe',
-            'unsafe'
+        $view = request()->routeIs('kelola.sot.index') ? 'kelola.sot.index' : 'sot.index';
+        return view($view, compact(
+            'period', 'departments', 'groups', 'loc', 'dept', 'wg',
+            'bars', 'list', 'observers', 'safe', 'unsafe'
         ));
     }
 }

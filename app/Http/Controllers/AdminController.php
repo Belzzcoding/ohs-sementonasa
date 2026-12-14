@@ -25,9 +25,7 @@ class AdminController extends Controller
         ];
 
         /*
-        |--------------------------------------------------------------------------
         | Data contoh periode 2026
-
         | Urutan kolom:
         | LTIFR, LTISR, realisasi SOT, target SOT, realisasi MCU, target MCU, realisasi CAM, target CAM.
         */
@@ -179,11 +177,7 @@ class AdminController extends Controller
             }
         }
 
-        return view('dashboard', compact(
-            'months',
-            'month',
-            'trend',
-            'cards'
-        ));
+        $view = request()->routeIs('kelola.kpi.index') ? 'kelola.kpi.index' : 'dashboard';
+        return view($view, compact('months', 'month', 'trend', 'cards'));
     }
 }

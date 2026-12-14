@@ -15,7 +15,8 @@ class KaryawanController extends Controller
             ]
             : [];
 
-        return view('karyawan.index', compact('roster'));
+        $view = request()->routeIs('kelola.karyawan.index') ? 'kelola.karyawan.index' : 'karyawan.index';
+        return view($view, compact('roster'));
     }
 
     /**

@@ -2,6 +2,18 @@ import "@fontsource-variable/inter";
 import Chart from "chart.js/auto";
 import {
     createIcons,
+    Database,
+    Settings2,
+    UserCog,
+    History,
+    LockKeyhole,
+    X,
+    Info,
+    Search,
+    Upload,
+    Plus,
+    ChartColumn,
+    ExternalLink,
     Menu,
     LayoutDashboard,
     ClipboardCheck,
@@ -9,7 +21,6 @@ import {
     Users,
     CircleUserRound,
     ChevronDown,
-    ChevronRight,
     User,
     LogOut,
     ShieldAlert,
@@ -27,11 +38,23 @@ import {
     ShieldCheck,
     TriangleAlert,
     Target,
+    ChevronRight,
 } from "lucide";
 
-// Inisialisasi ikon Lucide
 createIcons({
     icons: {
+        Database,
+        Settings2,
+        UserCog,
+        History,
+        LockKeyhole,
+        X,
+        Info,
+        Search,
+        Upload,
+        Plus,
+        ChartColumn,
+        ExternalLink,
         Menu,
         LayoutDashboard,
         ClipboardCheck,
@@ -39,7 +62,6 @@ createIcons({
         Users,
         CircleUserRound,
         ChevronDown,
-        ChevronRight,
         User,
         LogOut,
         ShieldAlert,
@@ -57,91 +79,56 @@ createIcons({
         ShieldCheck,
         TriangleAlert,
         Target,
+        ChevronRight,
     },
 });
 
-// Elemen utama
 const el = (id) => document.getElementById(id);
-const menu = el("menu");
-const drawer = el("drawer");
-const sidebar = el("sidebar");
-const profile = el("profile");
-const account = el("account");
-
-// Sidebar desktop dan mobile
-const wide = window.matchMedia("(min-width: 80rem)");
-
-/** Sinkronisasi status sidebar. */
-function syncSidebar() {
-    const isOpen = wide.matches ? !sidebar.inert : drawer.open;
+const menu = el("menu"),
+    drawer = el("drawer"),
+    sidebar = el("sidebar"),
+    profile = el("profile");
+const wide = matchMedia("(min-width: 80rem)");
+function sync() {
     menu.setAttribute("aria-controls", wide.matches ? "sidebar" : "drawer");
-    menu.setAttribute("aria-expanded", String(isOpen));
+    menu.setAttribute(
+        "aria-expanded",
+        wide.matches ? !sidebar.inert : drawer.open,
+    );
 }
-
-/** Membuka atau menutup sidebar. */
-function toggleSidebar() {
-    if (wide.matches) {
-        // Sidebar desktop.
-        sidebar.inert = !sidebar.inert;
-    } else {
-        // Sidebar mobile.
-        drawer.showModal();
+menu.onclick = () => {
+    if (wide.matches) sidebar.inert = !sidebar.inert;
+    else drawer.showModal();
+    sync();
+};
+drawer.onclose = sync;
+wide.onchange = () => {
+    drawer.close();
+    sync();
+};
+sync();
+document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-open]");
+    if (!profile.contains(e.target) || trigger) profile.open = false;
+    if (trigger) el(trigger.dataset.open)?.showModal();
+    if (e.target.closest("[data-dismiss]")) {
+        const panel = e.target.closest("dialog");
+        if (
+            panel &&
+            panel.dispatchEvent(new Event("cancel", { cancelable: true }))
+        )
+            panel.close();
     }
-    syncSidebar();
-}
-
-/** Event tombol hamburger. */
-menu.addEventListener("click", toggleSidebar);
-/** Sinkronisasi ketika sidebar mobile ditutup. */
-drawer.addEventListener("close", syncSidebar);
-
-/** Menutup drawer ketika ukuran layar berubah. */
-wide.addEventListener("change", () => {
-    if (drawer.open) {
-        drawer.close();
-    }
-    syncSidebar();
+    if (e.target === drawer) drawer.close();
 });
-
-/** Inisialisasi awal. */
-syncSidebar();
-
-// Dropdown profil dan modal
-document.addEventListener("click", (event) => {
-    const trigger = event.target.closest("[data-open]");
-
-    // Tutup dropdown ketika klik di luar.
-    if (!profile.contains(event.target) || trigger) {
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && profile.open) {
         profile.open = false;
-    }
-
-    // Buka modal.
-    if (trigger) {
-        const modal = el(trigger.dataset.open);
-        modal?.showModal();
-    }
-
-    // Tutup sidebar ketika klik backdrop.
-    if (event.target === drawer) {
-        drawer.close();
-    }
-});
-
-// Menutup dropdown menggunakan Escape.
-document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && profile.open) {
-        profile.open = false;
-
         profile.querySelector("summary").focus();
     }
 });
-
-account.addEventListener("close", () => {
-    profile.querySelector("summary").focus();
-});
-
-// Tanggal dan jam WITA
-const dateFormat = new Intl.DateTimeFormat("id-ID", {
+el("account").onclose = () => profile.querySelector("summary").focus();
+const fmt = new Intl.DateTimeFormat("id-ID", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -150,169 +137,87 @@ const dateFormat = new Intl.DateTimeFormat("id-ID", {
     minute: "2-digit",
     timeZone: "Asia/Makassar",
 });
-
-function updateClock() {
-    const clock = el("clock");
-    const now = new Date();
-    clock.textContent = dateFormat.format(now) + " WITA";
-    clock.dateTime = now.toISOString();
+const tick = () => (el("clock").textContent = fmt.format(new Date()) + " WITA");
+if (el("clock") && !el("clock").hidden) {
+    tick();
+    setInterval(tick, 10000);
 }
-
-updateClock();
-setInterval(updateClock, 10000);
-
-// Mencegah halaman lama muncul setelah logout
-window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-        window.location.reload();
-    }
+window.addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
 });
-
-// Filter periode dan grafik skor
-const trendCanvas = el("trend");
-
-if (trendCanvas) {
+if (el("trend")) {
     const form = el("period");
-
-    // Otomatis memuat data saat filter diubah.
-    form.addEventListener("change", () => {
-        form.requestSubmit();
-    });
-
-    const values = JSON.parse(trendCanvas.dataset.values);
-    const selectedMonth = Number(form.elements.bulan.value);
-
-    const labels = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "Mei",
-        "Jun",
-        "Jul",
-        "Agu",
-        "Sep",
-        "Okt",
-        "Nov",
-        "Des",
-    ];
-
-    // Gradasi area grafik.
-    const ctx = trendCanvas.getContext("2d");
-    const gradient = ctx.createLinearGradient(0, 0, 0, 145);
-    gradient.addColorStop(0, "#2563eb40");
-    gradient.addColorStop(1, "#2563eb05");
-
-    new Chart(trendCanvas, {
+    form.onchange = () => form.requestSubmit();
+    const data = JSON.parse(el("trend").dataset.values);
+    const fill = el("trend")
+        .getContext("2d")
+        .createLinearGradient(0, 0, 0, 145);
+    fill.addColorStop(0, "#2563eb40");
+    fill.addColorStop(1, "#2563eb05");
+    new Chart(el("trend"), {
         type: "line",
         data: {
-            labels,
+            labels: "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split(
+                " ",
+            ),
             datasets: [
                 {
                     label: "Skor",
-                    data: values,
-                    borderColor: "#2563EB",
-                    backgroundColor: gradient,
-                    borderWidth: 2.5,
-                    fill: "start",
+                    data,
                     tension: 0.35,
-                    spanGaps: false,
-                    pointRadius: values.map((_, index) =>
-                        index + 1 === selectedMonth ? 5 : 0,
+                    fill: "start",
+                    backgroundColor: fill,
+                    borderColor: "#2563eb",
+                    borderWidth: 2.5,
+                    pointRadius: data.map((_, i) =>
+                        i + 1 === Number(form.bulan.value) ? 5 : 0,
                     ),
-                    pointHoverRadius: 5,
-                    pointBackgroundColor: "#2563EB",
-                    pointBorderColor: "#FFFFFF",
-                    pointBorderWidth: 2,
+                    pointBackgroundColor: "#2563eb",
+                    pointBorderColor: "white",
                 },
-
                 {
                     label: "Target",
                     data: Array(12).fill(85),
-                    borderColor: "#EF4444",
-                    borderWidth: 2,
+                    borderColor: "#ef4444",
                     borderDash: [6, 5],
+                    borderWidth: 2,
                     pointRadius: 0,
-                    pointHoverRadius: 0,
-                    fill: false,
                 },
             ],
         },
-
         options: {
-            responsive: true,
             maintainAspectRatio: false,
-            animation: window.matchMedia("(prefers-reduced-motion: reduce)")
-                .matches
+            animation: matchMedia("(prefers-reduced-motion: reduce)").matches
                 ? false
-                : {
-                      duration: 350,
-                      easing: "easeOutCubic",
-                  },
+                : { duration: 350, easing: "easeOutCubic" },
             locale: "id-ID",
-
-            interaction: {
-                mode: "index",
-                intersect: false,
-            },
-
+            interaction: { mode: "index", intersect: false },
             plugins: {
-                legend: {
-                    display: false,
-                },
-
+                legend: { display: false },
                 tooltip: {
                     callbacks: {
-                        label(context) {
-                            const value = context.parsed.y.toLocaleString(
-                                "id-ID",
-                                {
-                                    maximumFractionDigits: 1,
-                                },
-                            );
-                            return context.dataset.label + " " + value + "%";
-                        },
+                        label: (c) =>
+                            c.dataset.label +
+                            " " +
+                            c.parsed.y.toLocaleString("id-ID", {
+                                maximumFractionDigits: 1,
+                            }) +
+                            "%",
                     },
                 },
             },
-
             scales: {
                 x: {
-                    grid: {
-                        display: false,
-                    },
-
-                    border: {
-                        display: false,
-                    },
-
-                    ticks: {
-                        color: "#64748B",
-                        maxRotation: 0,
-                        font: {
-                            size: 10,
-                        },
-                    },
+                    grid: { display: false },
+                    ticks: { font: { size: 10 }, maxRotation: 0 },
                 },
-
                 y: {
                     suggestedMin: 80,
                     suggestedMax: 120,
-                    border: {
-                        display: false,
-                    },
-                    grid: {
-                        color: "#E2E8F0",
-                    },
                     ticks: {
-                        color: "#64748B",
                         stepSize: 10,
-                        callback(value) {
-                            return value + "%";
-                        },
-                        font: {
-                            size: 10,
-                        },
+                        callback: (v) => v + "%",
+                        font: { size: 10 },
                     },
                 },
             },
@@ -320,17 +225,65 @@ if (trendCanvas) {
     });
 }
 
-// LAPORAN SOT
-if (document.getElementById("sot")) {
-    import("./sot.js");
+if (document.getElementById("sot")) import("./sot.js");
+
+const toast = el("ohs-toast");
+if (toast) {
+    let timer;
+    function notify(message) {
+        clearTimeout(timer);
+        toast.querySelector("span").textContent = message;
+        toast.hidden = false;
+        timer = setTimeout(() => {
+            toast.hidden = true;
+        }, 4200);
+    }
+    toast.querySelector("button").onclick = () => {
+        toast.hidden = true;
+    };
+    window.addEventListener("ohs:toast", (e) => notify(e.detail));
+    const flash = toast.querySelector("span").textContent.trim();
+    if (flash) notify(flash);
 }
 
-// DOKUMEN
-if (document.getElementById("doc-search")) {
-    import("./dokumen.js");
+if (el("kelola")) import("./kelola.js");
+
+// Teruskan filter pilihan ke halaman kelola tanpa menyertakan kata pencarian personel.
+function connectFilters(fields) {
+    const link = el("manage-link");
+    const params = new URLSearchParams(location.search);
+    const sync = () => {
+        if (!link) return;
+        const url = new URL(link.href);
+        for (const [id, key] of fields) {
+            const select = el(id);
+            if (select?.value) url.searchParams.set(key, select.value);
+            else url.searchParams.delete(key);
+        }
+        link.href = url.href;
+    };
+    for (const [id, key] of fields) {
+        const select = el(id);
+        if (!select) continue;
+        const value = params.get(key);
+        if (
+            value &&
+            [...select.options].some((option) => option.value === value)
+        ) {
+            select.value = value;
+            select.dispatchEvent(new Event("change"));
+        }
+        select.addEventListener("change", sync);
+    }
+    sync();
 }
 
-// KARYAWAN
-if(document.getElementById("emp-data")) {
-    import("./karyawan.js");
-}
+if (el("doc-search"))
+    import("./dokumen.js").then(() => connectFilters([["doc-group", "grup"]]));
+if (el("emp-data"))
+    import("./karyawan.js").then(() =>
+        connectFilters([
+            ["emp-period", "periode"],
+            ["emp-dept", "departemen"],
+        ]),
+    );

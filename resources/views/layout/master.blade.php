@@ -1,38 +1,25 @@
-<!DOCTYPE html>
-<html lang="id">
+@extends('layout.app')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+@section('navbar-action')
+    @can('kelola.preview')
+        @php
+            $module = match (request()->route()->getName()) {
+                'dashboard' => 'kpi',
+                'sot' => 'sot',
+                'dokumen' => 'dokumen',
+                'karyawan' => 'karyawan',
+                default => null,
+            };
+        @endphp
+        @if ($module)
+            <a id="manage-link" class="ohs-btn" aria-label="Kelola Data" title="Kelola Data"
+            href="{{ route('kelola.'.$module.'.index', request()->only(['tahun', 'bulan', 'periode', 'lokasi', 'departemen', 'workgroup', 'grup'])) }}">
+                <i data-lucide="settings-2" class="size-4"></i><span class="hidden sm:inline">Kelola Data</span>
+            </a>
+        @endif
+    @endcan
+@endsection
 
-    <title>@yield('title') · OHS</title>
-    <link rel="icon" type="image/png" href="{{ asset('assets/img/logo-k3.png') }}">
-    @vite(['resources/css/app.css','resources/js/app.js'])
-    @stack('styles')
-</head>
-
-<body id="ohs" class="flex min-h-dvh bg-slate-50 text-slate-900 antialiased font-[Inter_Variable,system-ui,sans-serif]">
-    {{-- Sidebar desktop --}}
-    <aside id="sidebar" class="sticky top-0 hidden h-dvh w-64 shrink-0 xl:block">
-        <x-sidebar />
-    </aside>
-
-    {{-- Sidebar mobile --}}
-    <dialog id="drawer" aria-label="Menu utama" class="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-64 backdrop:bg-slate-950/50">
-        <x-sidebar />
-    </dialog>
-
-    {{-- Halaman utama --}}
-    <div class="min-w-0 flex-1">
-        {{-- Navbar --}}
-        <x-navbar />
-
-        {{-- Konten --}}
-        <main class="p-4 sm:p-6 xl:pl-8">
-            @yield('content')
-        </main>
-    </div>
-    @stack('scripts')
-</body>
-</html>
+@section('page')
+    @yield('content')
+@endsection

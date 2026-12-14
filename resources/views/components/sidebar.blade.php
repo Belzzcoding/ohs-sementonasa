@@ -1,100 +1,46 @@
-<div class="flex h-full flex-col overflow-y-auto bg-[#0F172A] text-slate-200">
-    {{-- Identitas perusahaan --}}
+<div class="flex h-full flex-col overflow-y-auto bg-[#0f172a] text-slate-200">
     <a href="{{ route('dashboard') }}" class="flex min-h-18.5 items-center gap-2 border-b border-white/10 px-4">
-        <img src="{{ asset('assets/img/logo-semen-tonasa.png') }}" alt="Logo Semen Tonasa" class="size-10 object-contain">
-        <div>
-            <h2 class="text-sm font-bold text-white">
-                PT. SEMEN TONASA
-            </h2>
-            <p class="text-xs text-slate-200">
-                Occupational Health &amp; Safety
-            </p>
-        </div>
+        <img src="{{ asset('assets/img/logo-semen-tonasa.png') }}" alt="" class="size-10">
+        <span class="text-xs"><strong class="block text-sm text-white">PT. SEMEN TONASA</strong>
+            Occupational Health &amp; Safety</span>
     </a>
-
-    {{-- Daftar menu --}}
-    @php
-        $menus = [
-            [
-                'title' => 'Dashboard',
-                'route' => 'dashboard',
-                'icon' => 'layout-dashboard',
-            ],
-            [
-                'title' => 'Laporan SOT',
-                'route' => 'sot',
-                'icon' => 'clipboard-check',
-            ],
-            [
-                'title' => 'Dokumen',
-                'route' => 'dokumen',
-                'icon' => 'folder-open',
-            ],
-            [
-                'title' => 'Karyawan',
-                'route' => 'karyawan',
-                'icon' => 'users',
-            ],
-        ];
-    @endphp
-
-    {{-- Navigasi --}}
     <nav class="grid gap-1 p-3 text-sm font-medium" aria-label="Navigasi utama">
-        @foreach ($menus as $menu)
-            @php
-                $isActive = request()->routeIs(
-                    $menu['route'],
-                    $menu['route'] . '.*'
-                );
-
-                $isAvailable = Route::has($menu['route']);
-            @endphp
-
-            <a
-                @if ($isAvailable)
-                    href="{{ route($menu['route']) }}"
-                @else
-                    aria-disabled="true"
-                    title="Belum tersedia"
-                @endif
-
-                @if ($isActive)
-                    aria-current="page"
-                @endif
-
-                @class([
-                    'flex items-center gap-3 rounded-lg p-3',
-                    'transition-colors duration-200',
-
-                    'bg-[#162C5E] text-white font-semibold'
-                        => $isActive,
-
-                    'text-slate-200 hover:bg-white/10 hover:text-white'
-                        => !$isActive && $isAvailable,
-
-                    'cursor-not-allowed text-slate-300'
-                        => !$isAvailable,
-                ])
-            >
-
-                <i data-lucide="{{ $menu['icon'] }}" class="size-4 shrink-0"></i>
-
-                <span>
-                    {{ $menu['title'] }}
-                </span>
+        <p class="ohs-nav-label">Menu utama</p>
+        @foreach (['dashboard' => ['layout-dashboard', 'Dashboard'], 'sot' => ['clipboard-check', 'Laporan SOT'],
+                    'dokumen' => ['folder-open', 'Dokumen'], 'karyawan' => ['users', 'Karyawan']] as $key => [$icon, $label])
+            <a href="{{ route($key) }}" @if(request()->routeIs($key)) aria-current="page" @endif class="ohs-nav-link">
+                <i data-lucide="{{ $icon }}" class="size-4.5"></i>{{ $label }}
             </a>
         @endforeach
+
+        @can('kelola.preview')
+            <p class="ohs-nav-label mt-3 border-t border-white/10 pt-5!">Pengelolaan</p>
+            <details class="ohs-subnav group" @if(request()->routeIs('kelola.*')) open @endif>
+                <summary class="ohs-nav-link list-none group-open:text-white">
+                    <i data-lucide="database" class="size-4.5"></i>Kelola Data
+                    <i data-lucide="chevron-down" class="ml-auto size-4 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="my-1 ml-5 grid gap-1 border-l border-slate-700 pl-3">
+                    @foreach (['kpi' => 'KPI', 'sot' => 'SOT', 'dokumen' => 'Dokumen', 'karyawan' => 'Karyawan'] as $key => $label)
+                        <a href="{{ route('kelola.'.$key.'.index') }}" class="ohs-nav-link py-2.5!"
+                            @if(request()->routeIs('kelola.'.$key.'.*')) aria-current="page" @endif>
+                            Data {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+            </details>
+            <p class="ohs-nav-label mt-3 border-t border-white/10 pt-5!">Pengaturan</p>
+            @foreach (['user-cog' => 'Manajemen Pengguna', 'history' => 'Riwayat Aktivitas'] as $icon => $label)
+                <span class="flex items-center gap-2.5 px-3 py-2.5 text-[13px] text-slate-400" aria-disabled="true" title="Belum tersedia">
+                    <i data-lucide="{{ $icon }}" class="size-4"></i>{{ $label }}
+                    <i data-lucide="lock-keyhole" class="ml-auto size-3.5"></i>
+                    <span class="sr-only">Belum tersedia</span>
+                </span>
+            @endforeach
+        @endcan
     </nav>
-
-    {{-- Tombol tutup sidebar mobile --}}
-    <form method="dialog" class="px-3 xl:hidden">
-        <button type="submit" class="w-full cursor-pointer rounded-lg border border-slate-400 py-2 text-sm text-white transition hover:bg-slate-700">
-            Tutup menu
-        </button>
+    <form method="dialog" class="px-3 pb-3 xl:hidden">
+        <button type="submit" class="w-full rounded-lg border border-white/30 py-2 text-sm">Tutup menu</button>
     </form>
-
-    {{-- Footer sidebar --}}
-    <footer class="mt-auto border-t border-white/10 p-4 text-center text-xs text-slate-200">
-        Est. 2026
-    </footer>
+    <footer class="mt-auto border-t border-white/10 p-4 text-center text-xs">Est. 2026</footer>
 </div>

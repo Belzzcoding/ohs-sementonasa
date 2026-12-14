@@ -1,0 +1,63 @@
+.ohs-nav-label { @apply px-3 pt-2 pb-1.5 text-[10px] font-bold tracking-[.14em] text-slate-400 uppercase; }
+.ohs-nav-link { @apply flex items-center gap-3 rounded-lg px-3 py-3 text-slate-200 transition-colors hover:bg-white/10; }
+.ohs-nav-link[aria-current="page"] { @apply bg-[#193467] font-semibold text-white; }
+.ohs-nav-link[aria-current="page"] svg { @apply text-blue-300; }
+.ohs-subnav summary::-webkit-details-marker { display: none; }
+#ohs .ohs-subnav::details-content { interpolate-size: allow-keywords; height: 0; overflow: clip; }
+#ohs .ohs-subnav[open]::details-content { height: auto; }
+.ohs-btn {
+    @apply inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200
+        bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:border-blue-300 hover:text-blue-700
+        disabled:cursor-not-allowed! disabled:opacity-50;
+}
+.ohs-primary { @apply border-blue-600 bg-blue-600 text-white hover:border-blue-700 hover:bg-blue-700 hover:text-white; }
+#ohs :is(.ohs-btn, .ohs-nav-link, #kelola a, #kelola input, .ohs-drawer input, .ohs-drawer textarea):focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-500;
+}
+#kelola-table :is(th, td) { @apply px-4 py-3.5 sm:px-6; }
+#kelola-table th { @apply font-semibold; }
+#kelola-table td { @apply text-slate-700; }
+#kelola-table td:first-child { @apply font-medium text-slate-900; }
+#kelola-table td:last-child { @apply text-right; }
+#kelola-table tbody tr { @apply transition-colors hover:bg-blue-50/60; }
+#kelola-table a { @apply inline-flex items-center gap-1 font-medium whitespace-nowrap text-blue-600 hover:underline; }
+#kelola-table a svg { @apply size-4; }
+#ohs .ohs-drawer {
+    @apply fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md text-slate-900 shadow-xl backdrop:bg-slate-950/40;
+}
+#ohs .ohs-drawer:not([open]) { transform: translateX(100%); }
+@starting-style {
+    #ohs .ohs-drawer[open] { transform: translateX(100%); opacity: 0; }
+}
+.ohs-drawer label { @apply grid min-w-0 gap-2 text-sm font-medium; }
+.ohs-drawer :is(input, textarea) { @apply min-w-0 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal; }
+.ohs-drawer input::file-selector-button { @apply mr-2 cursor-pointer font-medium text-blue-700; }
+#ohs-toast { transition: opacity 180ms, translate 240ms var(--ease-ohs), display 240ms allow-discrete; }
+#ohs-toast[hidden] { opacity: 0; translate: 0 8px; }
+@starting-style {
+    #ohs-toast:not([hidden]) { opacity: 0; translate: 0 8px; }
+}
+
+@media (width < 48rem) {
+    #kelola-table { display: block; min-width: 0; }
+    #kelola-table thead { @apply sr-only; }
+    #kelola-table tbody { @apply block divide-slate-200 border-t border-slate-200; }
+    #kelola-table tr:not([hidden]) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: .65rem;
+        padding: 1rem;
+    }
+    #kelola-table tbody td { padding: 0; overflow-wrap: anywhere; }
+    #kelola-table td:first-child { grid-column: 1 / -1; font-weight: 600; }
+    #kelola-table td:not(:first-child,:last-child)::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: .2rem;
+        font-size: .75rem;
+        color: var(--color-slate-500);
+    }
+    #kelola-table td:last-child { grid-column: 2; align-self: end; }
+    #kelola-table td:last-child a { padding-block: .25rem; }
+}
