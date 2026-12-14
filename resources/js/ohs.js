@@ -324,3 +324,8 @@ if (trendCanvas) {
 if (document.getElementById("sot")) {
     import("./sot.js");
 }
+
+// DOKUMEN
+if (document.getElementById("doc-search")) {
+    import("./dokumen.js");
+}

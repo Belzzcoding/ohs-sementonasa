@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
 use Illuminate\Auth\Events\Login;
@@ -29,4 +30,8 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // SOT
     Route::get('/laporan-sot', SotController::class)
         ->name('sot');
+
+    // Dokumen
+    Route::get('/dokumen', DokumenController::class)
+        ->name('dokumen');
 });
