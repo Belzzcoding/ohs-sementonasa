@@ -5,3 +5,7 @@ if (document.getElementById("drawer")) {
 if (document.getElementById("user-list")) {
     import("./pengguna");
 }
+
+if (document.getElementById("dokumen-list")) {
+    import("./dokumen-form");
+}

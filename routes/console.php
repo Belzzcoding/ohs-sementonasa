@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Dokumen;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -122,3 +123,95 @@ Artisan::command('dokumen:impor {file}', function () {
     }
     $this->info('39 dokumen dalam 9 grup berhasil diimpor.');
 });
+
+
+Artisan::command('dokumen:migrasi', function () {
+
+    $disk = Storage::disk('local');
+    $file = 'dokumen.json';
+
+    if (! $disk->exists($file)) {
+        $this->error('File dokumen.json tidak ditemukan.');
+
+        return 1;
+    }
+
+    if (Dokumen::withTrashed()->exists()) {
+        $this->error('Tabel dokumen sudah berisi data. Migrasi dibatalkan.');
+
+        return 1;
+    }
+
+    $data = $disk->json($file);
+
+    if (! is_array($data) || empty($data)) {
+        $this->error('Format JSON tidak valid atau kosong.');
+
+        return 1;
+    }
+
+    $rows = [];
+    $now = now();
+
+    foreach ($data as $grup => $items) {
+        if (! is_array($items)) {
+            $this->error("Format grup {$grup} tidak valid.");
+
+            return 1;
+        }
+
+        foreach ($items as $item) {
+            $validator = validator([
+                'grup' => $grup,
+                'judul' => $item['title'] ?? null,
+                'deskripsi' => $item['desc'] ?? null,
+                'url' => $item['url'] ?? null,
+                'ikon' => $item['icon'] ?? 'file-text',
+            ], [
+                'grup' => ['required', 'string', 'max:100'],
+                'judul' => ['required', 'string', 'max:150'],
+                'deskripsi' => ['nullable', 'string', 'max:500'],
+                'url' => ['required', 'url:http,https', 'max:2048'],
+                'ikon' => [
+                    'required',
+                    'string',
+                    'max:50',
+                    'regex:/^[a-z0-9-]+$/D',
+                ],
+            ]);
+
+            if ($validator->fails()) {
+                $this->error("Data tidak valid pada grup {$grup}.");
+
+                foreach ($validator->errors()->all() as $error) {
+                    $this->line($error);
+                }
+
+                return 1;
+            }
+
+            $rows[] = [
+                ...$validator->validated(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+    }
+
+    if (empty($rows)) {
+        $this->error('Tidak ada dokumen yang dapat dipindahkan.');
+
+        return 1;
+    }
+
+    DB::transaction(function () use ($rows) {
+        foreach (array_chunk($rows, 100) as $chunk) {
+            Dokumen::insert($chunk);
+        }
+    });
+
+    $this->info(count($rows).' dokumen berhasil dipindahkan.');
+
+    return 0;
+
+})->purpose('Memindahkan katalog dokumen JSON ke database');

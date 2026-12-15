@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
+use App\Http\Controllers\KelolaDokumenController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
@@ -33,13 +34,29 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
         Route::get('/karyawan', KaryawanController::class)->name('karyawan');
     });
 
-
     // Kelola Data
     Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.preview')->group(function (){
         Route::get('/kpi', [AdminController::class, 'index'])->name('kpi.index');
         Route::get('/sot', SotController::class)->name('sot.index');
-        Route::get('/dokumen', DokumenController::class)->name('dokumen.index');
         Route::get('/karyawan', KaryawanController::class)->name('karyawan.index');
+
+        Route::controller(KelolaDokumenController::class)->prefix('dokumen')->name('dokumen.')->group(function() {
+            Route::get('/', 'index')
+                    ->name('index');
+            Route::post('/', 'store')
+                ->middleware('can:data.create')
+                ->name('store');
+            Route::put('/{dokumen}', 'update')
+                ->middleware('can:data.update')
+                ->name('update');
+            Route::delete('/{dokumen}', 'destroy')
+                ->middleware('can:data.delete')
+                ->name('destroy');
+            Route::patch('/{dokumen}/pulihkan', 'restore')
+                ->middleware('can:data.restore')
+                ->withTrashed()
+                ->name('restore');
+        });
     });
 
     // Kelola Pengguna
