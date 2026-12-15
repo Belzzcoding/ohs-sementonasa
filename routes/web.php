@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KelolaDokumenController;
+use App\Http\Controllers\KelolaKaryawanController;
 use App\Http\Controllers\KelolaKpiController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\SotController;
@@ -33,6 +34,8 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
         Route::get('/dokumen', DokumenController::class)->name('dokumen');
         // Karyawan
         Route::get('/karyawan', KaryawanController::class)->name('karyawan');
+        Route::post('/karyawan/daftar', [KaryawanController::class, 'daftar'])
+            ->middleware('can:karyawan.detail')->name('karyawan.daftar');
     });
 
     // Kelola Data
@@ -49,7 +52,14 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
                 });
 
         Route::get('/sot', SotController::class)->name('sot.index');
-        Route::get('/karyawan', KaryawanController::class)->name('karyawan.index');
+
+        Route::prefix('karyawan')->name('karyawan.')->controller(KelolaKaryawanController::class)
+            ->middleware('can:karyawan.import')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/periksa', 'periksa')->middleware('throttle:10,1')->name('periksa');
+                Route::post('/simpan', 'simpan')->name('simpan');
+                Route::post('/batal', 'batal')->name('batal');
+            });
 
         Route::controller(KelolaDokumenController::class)->prefix('dokumen')->name('dokumen.')->group(function() {
             Route::get('/', 'index')

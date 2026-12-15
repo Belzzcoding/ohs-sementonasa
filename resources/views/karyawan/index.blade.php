@@ -5,7 +5,7 @@
 @if ($summary->isEmpty())
     <p class="text-sm text-slate-500">Belum ada data karyawan.</p>
 @else
-<script id="emp-data" type="application/json">{!! Js::encode(compact('summary', 'roster')) !!}</script>
+<script id="emp-data" type="application/json">{!! Js::encode($summary) !!}</script>
 @php
     $panel = 'min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6';
     $field = 'mt-2 block w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-base font-normal focus:outline-2 focus:outline-blue-500';
@@ -51,14 +51,14 @@
     </div>
 
     @can('karyawan.detail')
-    <section id="emp-list" class="scroll-mt-24 {{ $panel }}">
+    <section id="emp-list" data-url="{{ route('karyawan.daftar') }}" data-csrf="{{ csrf_token() }}" class="scroll-mt-24 {{ $panel }}">
         <h2 class="text-lg font-semibold">Daftar Karyawan</h2>
         <div class="mt-4 grid gap-3 text-sm font-semibold @2xl:grid-cols-2">
             <label class="min-w-0">Departemen
                 <select id="emp-dept" class="{{ $field }}"></select>
             </label>
             <label class="min-w-0">Cari karyawan
-                <input id="emp-search" type="search" class="{{ $field }}" autocomplete="off"
+                <input id="emp-search" maxlength="100" type="search" class="{{ $field }}" autocomplete="off"
                     placeholder="Nama, nomor personel, atau jabatan">
             </label>
         </div>

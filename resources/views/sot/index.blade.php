@@ -30,49 +30,9 @@
 
         // Konfigurasi kartu KPI
         $cards = [
-            [
-                'users',
-                'Total Karyawan',
-                ($dept ?: 'Semua departemen')
-                    . ($loc ? ' · Semua lokasi' : ''),
-                $dept ? '–' : '1.064',
-                $dept ? '' : 'orang',
-                $dept
-                    ? 'Data karyawan per departemen belum tersedia'
-                    : "Data karyawan $period",
-            ],
-            [
-                'clipboard-list',
-                'Total Observasi',
-                'Aman + tidak aman',
-                $n($total),
-                'temuan',
-                "Aman $a · Tidak aman $b",
-            ],
-            [
-                'shield-check',
-                'Observasi Aman',
-                'Perilaku dan kondisi aman',
-                $n($safe),
-                'temuan',
-                "$a dari total observasi",
-            ],
-            [
-                'triangle-alert',
-                'Observasi Tidak Aman',
-                'Perlu tindak lanjut',
-                $n($unsafe),
-                'temuan',
-                'Tindak lanjut belum tersedia',
-            ],
-            [
-                'target',
-                'Realisasi Pengamat',
-                'Aktual terhadap target',
-                '–',
-                '',
-                "$observers pengamat · Target belum tersedia",
-            ],
+            ['users', 'Total Karyawan', ($dept ?: 'Semua departemen').($loc ? ' · Semua lokasi' : ''),
+            $jumlahKaryawan === null ? '–' : $n($jumlahKaryawan), $jumlahKaryawan === null ? '' : 'orang',
+            $jumlahKaryawan === null ? 'Data karyawan belum tersedia untuk cakupan ini' : "Data karyawan $period"],
         ];
     @endphp
 
@@ -88,9 +48,7 @@
                 <label>
                     Periode Bulan
                     <select name="periode">
-                        <option value="2026-09">
-                            {{ $period }}
-                        </option>
+                        <option value="{{ $periodeSot }}">{{ $period }}</option>
                     </select>
                 </label>
 

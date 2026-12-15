@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Karyawan;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -12,7 +14,8 @@ class SotController extends Controller
      */
     public function __invoke(Request $request): View
     {
-        $period = 'September 2026';
+        $periodeSot = '2026-09';
+        $period = Carbon::parse($periodeSot.'-01')->locale('id')->translatedFormat('F Y');
 
         $actual = [
             '' => 914,
@@ -151,9 +154,12 @@ class SotController extends Controller
             array_column($list, 1)
         );
 
+        $jumlahKaryawan = Karyawan::totalSot($periodeSot, $dept);
+
         $view = request()->routeIs('kelola.sot.index') ? 'kelola.sot.index' : 'sot.index';
+
         return view($view, compact(
-            'period', 'departments', 'groups', 'loc', 'dept', 'wg',
+            'period', 'periodeSot', 'jumlahKaryawan', 'departments', 'groups', 'loc', 'dept', 'wg',
             'bars', 'list', 'observers', 'safe', 'unsafe'
         ));
     }

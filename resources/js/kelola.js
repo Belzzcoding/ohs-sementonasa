@@ -63,41 +63,48 @@ const panel = byId("entry-panel");
 const form = byId("entry-form");
 const summary = byId("entry-summary");
 const confirm = byId("discard-entry");
-let dirty = false;
 
-form.oninput = () => {
-    dirty = true;
-    summary.hidden = true;
-};
-form.onsubmit = (event) => {
-    event.preventDefault();
-    const lines = [];
-    for (const input of form.querySelectorAll("input, textarea")) {
-        const label = input.labels[0].textContent.trim();
-        const value =
-            input.type === "file" ? input.files[0]?.name : input.value.trim();
-        lines.push(label + " — " + (value || "–"));
-    }
-    summary.textContent = lines.join("\n");
-    summary.hidden = false;
-    summary.scrollIntoView({ block: "nearest" });
-};
-panel.addEventListener("cancel", (event) => {
-    if (!dirty) return;
-    event.preventDefault();
-    confirm.returnValue = "";
-    confirm.showModal();
-});
-confirm.onclose = () => {
-    if (confirm.returnValue !== "confirm") return;
-    panel.close();
-    window.dispatchEvent(
-        new CustomEvent("ohs:toast", { detail: "Isian pratinjau dibuang." }),
-    );
-};
-panel.onclose = () => {
-    form.reset();
-    summary.hidden = true;
-    summary.textContent = "";
-    dirty = false;
-};
+if (panel && form) {
+    let dirty = false;
+
+    form.oninput = () => {
+        dirty = true;
+        summary.hidden = true;
+    };
+    form.onsubmit = (event) => {
+        event.preventDefault();
+        const lines = [];
+        for (const input of form.querySelectorAll("input, textarea")) {
+            const label = input.labels[0].textContent.trim();
+            const value =
+                input.type === "file"
+                    ? input.files[0]?.name
+                    : input.value.trim();
+            lines.push(label + " — " + (value || "–"));
+        }
+        summary.textContent = lines.join("\n");
+        summary.hidden = false;
+        summary.scrollIntoView({ block: "nearest" });
+    };
+    panel.addEventListener("cancel", (event) => {
+        if (!dirty) return;
+        event.preventDefault();
+        confirm.returnValue = "";
+        confirm.showModal();
+    });
+    confirm.onclose = () => {
+        if (confirm.returnValue !== "confirm") return;
+        panel.close();
+        window.dispatchEvent(
+            new CustomEvent("ohs:toast", {
+                detail: "Isian pratinjau dibuang.",
+            }),
+        );
+    };
+    panel.onclose = () => {
+        form.reset();
+        summary.hidden = true;
+        summary.textContent = "";
+        dirty = false;
+    };
+}

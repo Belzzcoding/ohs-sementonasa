@@ -1,7 +1,7 @@
 import Chart from "chart.js/auto";
 
 const el = (id) => document.getElementById("emp-" + id);
-const { roster, summary } = JSON.parse(el("data").textContent);
+const summary = JSON.parse(el("data").textContent);
 const periods = Object.keys(summary).sort();
 const period = el("period"),
     dept = el("dept"),
@@ -22,12 +22,12 @@ const day = new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Makassar",
 });
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const size = 25;
 const total = (key) => Object.values(summary[key]).reduce((a, b) => a + b, 0);
-let page = 0,
-    people = [],
+let page = 1,
     counts = [],
-    expanded = false;
+    expanded = false,
+    pending,
+    timer;
 
 function retirement(value) {
     if (!value) return "Belum tercatat";
@@ -144,43 +144,59 @@ function trend() {
     );
 }
 
-function render(index = 0) {
-    page = index;
-    const q = search.value.trim().toLowerCase();
-    const matches = people.filter(
-        (p) =>
-            (!dept.value || dept.value === p.departemen) &&
-            [p.pers_no, p.nama, p.jabatan].some((v) =>
-                String(v ?? "")
-                    .toLowerCase()
-                    .includes(q),
-            ),
-    );
-    const total = matches.length;
-    const start = page * size;
-    const end = Math.min(start + size, total);
-    el("status").textContent = total
-        ? `Menampilkan ${number(start + 1)}–${number(end)} dari ${number(total)} karyawan`
-        : people.length
-        ? "Tidak ada karyawan yang cocok."
-        : "Belum ada data karyawan.";
+async function render(index = 1) {
+    clearTimeout(timer);
+    pending?.abort();
+    pending = new AbortController();
+    const { url, csrf } = el("list").dataset;
     el("rows").replaceChildren();
-    for (const p of matches.slice(start, end)) {
-        const row = el("rows").insertRow();
-        for (const v of [
-            p.pers_no,
-            p.nama,
-            p.jabatan,
-            p.departemen,
-            retirement(p.tanggal_pensiun),
-        ]) {
-            row.insertCell().textContent = v || "–";
+    el("pages").hidden = true;
+    el("status").textContent = "Memuat data karyawan…";
+
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json",
+                "X-CSRF-TOKEN": csrf,
+            },
+            body: JSON.stringify({
+                periode: period.value,
+                departemen: dept.value,
+                q: search.value.trim(),
+                page: index,
+            }),
+            signal: pending.signal,
+        });
+        if (!response.ok) throw new Error();
+        const result = await response.json();
+        page = index;
+        el("status").textContent = result.total
+            ? `Menampilkan ${number(result.from)}–${number(result.to)} dari ${number(result.total)} karyawan`
+            : "Tidak ada karyawan yang cocok.";
+        for (const person of result.rows) {
+            const row = el("rows").insertRow();
+            for (const value of [
+                person.pers_no,
+                person.nama,
+                person.jabatan,
+                person.departemen,
+                retirement(person.tanggal_pensiun),
+            ]) {
+                row.insertCell().textContent = value || "–";
+            }
         }
+        el("table").hidden = !result.total;
+        el("pages").hidden = !result.next && page === 1;
+        el("prev").disabled = page === 1;
+        el("next").disabled = !result.next;
+    } catch (error) {
+        if (error.name === "AbortError") return;
+        el("table").hidden = true;
+        el("status").textContent =
+            "Data tidak dapat dimuat. Periksa koneksi dan muat ulang halaman.";
     }
-    el("table").hidden = !total;
-    el("pages").hidden = total <= size;
-    el("prev").disabled = !page;
-    el("next").disabled = end >= total;
 }
 
 function changePeriod() {
@@ -194,12 +210,6 @@ function changePeriod() {
     bars();
 
     if (!dept) return;
-    people = roster[key].sort(
-        (a, b) =>
-            order(a.departemen, b.departemen) ||
-            order(a.nama, b.nama) ||
-            order(a.pers_no, b.pers_no),
-    );
     dept.replaceChildren(new Option("Semua departemen", ""));
     for (const [name, n] of entries.sort((a, b) => order(a[0], b[0]))) {
         dept.add(new Option(name + " (" + number(n) + ")", name));
@@ -221,7 +231,11 @@ el("toggle").onclick = () => {
 };
 if (dept) {
     dept.onchange = () => render();
-    search.oninput = () => render();
+    search.oninput = () => {
+        pending?.abort();
+        clearTimeout(timer);
+        timer = setTimeout(() => render(), 300);
+    };
     el("prev").onclick = () => move(-1);
     el("next").onclick = () => move(1);
 }
