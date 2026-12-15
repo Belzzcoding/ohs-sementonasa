@@ -5,162 +5,57 @@ namespace App\Http\Controllers;
 use App\Models\Karyawan;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class SotController extends Controller
 {
-    /**
-     * Handle the incoming request.
-     */
     public function __invoke(Request $request): View
     {
-        $periodeSot = '2026-09';
+        $bulan = DB::table('sot_bulanan')->orderByDesc('periode')->pluck('aktual', 'periode');
+        if ($bulan->isEmpty()) {
+            return view('sot.index', compact('bulan'));
+        }
+        $periodeSot = $this->pilihan($request, 'periode', $bulan->all()) ?: $bulan->keys()->first();
+        $tahun = substr($periodeSot, 0, 4);
         $period = Carbon::parse($periodeSot.'-01')->locale('id')->translatedFormat('F Y');
+        $rincian = DB::table('sot_bulanan')->where('periode', $periodeSot)->value('rincian');
+        $data = json_decode($rincian, true, flags: JSON_THROW_ON_ERROR);
+        ksort($data, SORT_NATURAL | SORT_FLAG_CASE);
+        $loc = $this->pilihan($request, 'lokasi', $data);
+        $scope = $data[$loc];
+        $dept = $this->pilihan($request, 'departemen', $scope['departemen']);
+        $wg = $this->pilihan($request, 'workgroup', $scope['workgroup']);
 
-        $actual = [
-            '' => 914,
-            'A' => 514,
-            'B' => 400,
-        ];
-
-        // Data pengamat per depatremen
-        $departments = [
-            'Maintenance' => [
-                184, 'A',
-            ],
-
-            'Mining & Power Plant' => [
-                155, 'B',
-            ],
-
-            'Clinker & Cement Production' => [
-                131, 'A',
-            ],
-
-            'Production Planning & Control' => [
-                100, 'B',
-            ],
-
-            'Infrastructure' => [
-                92, 'A',
-            ],
-
-            'Dep. of Project Mngmnt & Maint. Support' => [
-                63, 'B',
-            ],
-
-            'Sales' => [
-                59, 'A',
-            ],
-
-            'Departemen belum terdata' => [
-                56, 'B',
-            ],
-
-            'Department of Human Capital & GRC' => [
-                46, 'A',
-            ],
-
-            'Communication, Legal & GA' => [
-                39, 'B',
-            ],
-
-            'Department of Finance & Accounting' => [
-                25, 'A',
-            ],
-
-            'Market Planning & Development' => [
-                18, 'B',
-            ],
-
-            'Department of Internal Audit' => [
-                14, 'A',
-            ],
-
-            'Staff of Pres Dir - BU Non Cement' => [
-                1, 'B',
-            ],
-        ];
-
-        // Distribusi observasi per Workgroup
-        $groups = [
-            'Tonasa V' => [500, 121, 'A'],
-            'Power Plant dan Bahan Baku' => [454, 100, 'B'],
-            'Tonasa IV' => [368, 176, 'A'],
-            'Packing Plant' => [268, 39, 'B'],
-            'Tonasa II/III' => [193, 103, 'A'],
-            'Contoh 06' => [98, 22, 'B'],
-            'Contoh 07' => [77, 17, 'A'],
-            'Contoh 08' => [60, 14, 'B'],
-            'Contoh 09' => [47, 12, 'A'],
-            'Contoh 10' => [33, 9, 'B'],
-            'Contoh 11' => [23, 6, 'A'],
-            'Contoh 12' => [14, 3, 'B'],
-            'Contoh 13' => [7, 1, 'A'],
-        ];
-
-        //Mengambil imput filter
-        $loc = (string) $request->string('lokasi');
-        $dept = (string) $request->string('departemen');
-        $wg = (string) $request->string('workgroup');
-
-        // Validasi lokasi
-        if (! isset($actual[$loc])) {
-            $loc = '';
-        }
-
-        // Filter berdasarkan lokasi
-        $matches = fn (array $row): bool =>
-            $loc === '' ||
-            $row[array_key_last($row)] === $loc;
-
-        $bars = array_filter($departments, $matches);
-        $list = array_filter($groups, $matches);
-
-        // Reset departemen yang tidak sesuai lokasi
-        if (! isset($bars[$dept])) {
-            $dept = '';
-        }
-
-        // Reset Workgroup yang tidak sesuai lokasi
-        if (! isset($list[$wg])) {
-            $wg = '';
-        }
-
-        // Filter pengamat
-        $observers = $dept
-            ? $bars[$dept][0]
-            : $actual[$loc];
-
-        if ($dept) {
-            $bars = [
-                $dept => $bars[$dept],
-            ];
-        }
-
-        // Filter observasi
-        if ($wg) {
-            $list = [
-                $wg => $list[$wg],
-            ];
-        }
-
-        // Hitung total observasi
-        $safe = array_sum(
-            array_column($list, 0)
-        );
-
-        $unsafe = array_sum(
-            array_column($list, 1)
-        );
-
+        $bars = $dept === '' ? $scope['departemen'] : [$dept => $scope['departemen'][$dept]];
+        $list = $wg === '' ? $scope['workgroup'] : [$wg => $scope['workgroup'][$wg]];
+        arsort($bars);
+        uasort($list, fn (array $a, array $b): int => array_sum($b) <=> array_sum($a));
+        $observers = $dept === '' ? $scope['total']['aktual'] : $bars[$dept];
+        $safe = array_sum(array_column($list, 0));
+        $unsafe = array_sum(array_column($list, 1));
+        $dokumen = $scope['dokumen'];
         $jumlahKaryawan = Karyawan::totalSot($periodeSot, $dept);
 
-        $view = request()->routeIs('kelola.sot.index') ? 'kelola.sot.index' : 'sot.index';
+        $filter = [];
+        foreach ($data as $lokasi => $row) {
+            ksort($row['departemen'], SORT_NATURAL | SORT_FLAG_CASE);
+            ksort($row['workgroup'], SORT_NATURAL | SORT_FLAG_CASE);
+            $filter[(string) $lokasi] = [
+                'departemen' => array_map('strval', array_keys($row['departemen'])),
+                'workgroup' => array_map('strval', array_keys($row['workgroup'])),
+            ];
+        }
+        $tren = array_map(fn (int $i) => $bulan->get(sprintf('%s-%02d', $tahun, $i)), range(1, 12));
 
-        return view($view, compact(
-            'period', 'periodeSot', 'jumlahKaryawan', 'departments', 'groups', 'loc', 'dept', 'wg',
-            'bars', 'list', 'observers', 'safe', 'unsafe'
-        ));
+        return view('sot.index', compact('bulan', 'periodeSot', 'tahun', 'period', 'tren', 'loc', 'dept', 'wg',
+            'filter', 'bars', 'list', 'dokumen', 'observers', 'safe', 'unsafe', 'jumlahKaryawan'));
+    }
+
+    private function pilihan(Request $request, string $key, array $options): string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && array_key_exists($value, $options) ? $value : '';
     }
 }

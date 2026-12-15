@@ -7,6 +7,7 @@ use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KelolaDokumenController;
 use App\Http\Controllers\KelolaKaryawanController;
 use App\Http\Controllers\KelolaKpiController;
+use App\Http\Controllers\KelolaSotController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
@@ -41,7 +42,9 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // Kelola Data
     Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.preview')->group(function (){
         Route::get('/kpi', [AdminController::class, 'index'])->name('kpi.index');
-            Route::prefix('kpi')->name('kpi.')->controller(KelolaKpiController::class)
+
+        // KPI
+        Route::prefix('kpi')->name('kpi.')->controller(KelolaKpiController::class)
                 ->where(['periode' => '[1-9][0-9]{3}-(0[1-9]|1[0-2])'])->group(function () {
                     Route::get('/', 'index')->name('index');
                     Route::post('/hitung', 'hitung')->name('hitung');
@@ -49,34 +52,33 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
                     Route::put('/{periode}', 'simpan')->name('simpan');
                     Route::patch('/{periode}/terbitkan', 'terbitkan')
                         ->middleware('can:kpi.publish')->name('terbitkan');
-                });
+        });
 
-        Route::get('/sot', SotController::class)->name('sot.index');
+        // SOT
+        Route::prefix('sot')->name('sot.')->controller(KelolaSotController::class)
+            ->middleware('can:sot.import')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/periksa', 'periksa')->middleware('throttle:10,1')->name('periksa');
+                Route::post('/simpan', 'simpan')->name('simpan');
+                Route::post('/batal', 'batal')->name('batal');
+        });
 
+        // Karyawan
         Route::prefix('karyawan')->name('karyawan.')->controller(KelolaKaryawanController::class)
             ->middleware('can:karyawan.import')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/periksa', 'periksa')->middleware('throttle:10,1')->name('periksa');
                 Route::post('/simpan', 'simpan')->name('simpan');
                 Route::post('/batal', 'batal')->name('batal');
-            });
+        });
 
+        // Dokumen
         Route::controller(KelolaDokumenController::class)->prefix('dokumen')->name('dokumen.')->group(function() {
-            Route::get('/', 'index')
-                    ->name('index');
-            Route::post('/', 'store')
-                ->middleware('can:data.create')
-                ->name('store');
-            Route::put('/{dokumen}', 'update')
-                ->middleware('can:data.update')
-                ->name('update');
-            Route::delete('/{dokumen}', 'destroy')
-                ->middleware('can:data.delete')
-                ->name('destroy');
-            Route::patch('/{dokumen}/pulihkan', 'restore')
-                ->middleware('can:data.restore')
-                ->withTrashed()
-                ->name('restore');
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('can:data.create')->name('store');
+            Route::put('/{dokumen}', 'update')->middleware('can:data.update')->name('update');
+            Route::delete('/{dokumen}', 'destroy')->middleware('can:data.delete')->name('destroy');
+            Route::patch('/{dokumen}/pulihkan', 'restore')->middleware('can:data.restore')->withTrashed()->name('restore');
         });
     });
 
