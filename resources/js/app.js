@@ -9,3 +9,7 @@ if (document.getElementById("user-list")) {
 if (document.getElementById("dokumen-list")) {
     import("./dokumen-form");
 }
+
+if (document.getElementById("kpi-form")) {
+    import("./kpi");
+}

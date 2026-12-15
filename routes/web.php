@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KelolaDokumenController;
+use App\Http\Controllers\KelolaKpiController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
@@ -37,6 +38,16 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // Kelola Data
     Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.preview')->group(function (){
         Route::get('/kpi', [AdminController::class, 'index'])->name('kpi.index');
+            Route::prefix('kpi')->name('kpi.')->controller(KelolaKpiController::class)
+                ->where(['periode' => '[1-9][0-9]{3}-(0[1-9]|1[0-2])'])->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/hitung', 'hitung')->name('hitung');
+                    Route::get('/{periode}', 'edit')->name('edit');
+                    Route::put('/{periode}', 'simpan')->name('simpan');
+                    Route::patch('/{periode}/terbitkan', 'terbitkan')
+                        ->middleware('can:kpi.publish')->name('terbitkan');
+                });
+
         Route::get('/sot', SotController::class)->name('sot.index');
         Route::get('/karyawan', KaryawanController::class)->name('karyawan.index');
 

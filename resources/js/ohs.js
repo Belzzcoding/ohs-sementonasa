@@ -170,14 +170,14 @@ if (el("trend")) {
                     borderColor: "#2563eb",
                     borderWidth: 2.5,
                     pointRadius: data.map((_, i) =>
-                        i + 1 === Number(form.bulan.value) ? 5 : 0,
+                        i + 1 === Number(form.bulan.value) ? 5 : 3,
                     ),
                     pointBackgroundColor: "#2563eb",
                     pointBorderColor: "white",
                 },
                 {
                     label: "Target",
-                    data: Array(12).fill(85),
+                    data: Array(12).fill(Number(el("trend").dataset.target)),
                     borderColor: "#ef4444",
                     borderDash: [6, 5],
                     borderWidth: 2,
