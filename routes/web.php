@@ -41,9 +41,7 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     });
 
     // Kelola Data
-    Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.preview')->group(function (){
-        Route::get('/kpi', [AdminController::class, 'index'])->name('kpi.index');
-
+    Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.view')->group(function (){
         // KPI
         Route::prefix('kpi')->name('kpi.')->controller(KelolaKpiController::class)
                 ->where(['periode' => '[1-9][0-9]{3}-(0[1-9]|1[0-2])'])->group(function () {

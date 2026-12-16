@@ -65,8 +65,6 @@ class PenggunaController extends Controller
                 throw ValidationException::withMessages(['role' => 'Role dan status akun sendiri tidak dapat diubah.']);
             }
 
-            Aktivitas::pengguna($user, $baru ? 'tambah' : 'ubah', $roleLama);
-
             $user->fill($request->safe()->only(['nama_lengkap', 'email', 'username', 'jabatan']));
             $user->active = $active;
             if ($request->filled('password')) {
@@ -76,9 +74,12 @@ class PenggunaController extends Controller
                 $user->session_version++;
             }
             $user->save();
+
             if ($roleChanged) {
                 $user->syncRoles([$role]);
             }
+
+            Aktivitas::pengguna($user, $baru ? 'tambah' : 'ubah', $roleLama);
         });
 
         if ($account->is($request->user()) && $request->filled('password')) {
@@ -123,7 +124,7 @@ class PenggunaController extends Controller
     private function change(User $account, callable $operation): void
     {
         DB::transaction(function () use ($account, $operation) {
-            $actorId = auth()->Guard::id();
+            $actorId = auth()->id();
             $users = User::withTrashed()->whereKey(array_filter([$actorId, $account->getKey()]))
                 ->orderBy('id_user')->lockForUpdate()->get()->keyBy('id_user');
             $actor = $users->get($actorId);

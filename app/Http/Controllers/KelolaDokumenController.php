@@ -6,6 +6,7 @@ use App\Http\Requests\DokumenRequest;
 use App\Models\Dokumen;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class KelolaDokumenController extends Controller
@@ -74,7 +75,9 @@ class KelolaDokumenController extends Controller
 
     public function store(DokumenRequest $request): RedirectResponse
     {
-        Dokumen::create($request->validated());
+        DB::transaction(
+            fn () => Dokumen::create($request->validated())
+        );
 
         return $this->success('Dokumen berhasil ditambahkan.');
     }

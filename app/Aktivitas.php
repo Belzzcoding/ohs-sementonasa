@@ -23,7 +23,7 @@ final class Aktivitas
 
     private static function catat(string $modul, string $aksi, string $objek, string $ringkasan, ?User $pelaku = null): void
     {
-        $pelaku ??= auth()->Guard::user();
+        $pelaku ??= auth()->user();
         if (! $pelaku) {
             return;
         }

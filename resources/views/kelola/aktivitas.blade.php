@@ -46,7 +46,7 @@
                 </label>
             @endforeach
             <div class="flex gap-2">
-                <button class="ohs-btn ohs-primary" type="submit">Terapkan</button>
+                <button class="ohs-btn ohs-primary" type="submit">Cari</button>
                 <a class="ohs-btn" href="{{ route('aktivitas.index') }}">Reset</a>
             </div>
             @if ($errors->any())

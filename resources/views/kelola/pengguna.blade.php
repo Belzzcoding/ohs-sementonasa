@@ -47,7 +47,7 @@
                 </select>
             </label>
             <div class="flex gap-2">
-                <button type="submit" class="ohs-btn">Terapkan</button>
+                <button type="submit" class="ohs-btn">Cari</button>
                 <a class="ohs-btn" href="{{ route('pengguna.index') }}">Reset</a>
             </div>
         </form>
@@ -174,7 +174,7 @@
             </p>
             <div class="grid gap-3 border-t border-slate-200 pt-4">
                 <label>{{ $account->exists ? 'Password baru (opsional)' : 'Password' }}
-                    <input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" @required(! $account->exists)>
+                    <input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" @required(! $account->exists)>
                 </label>
                 <label>Konfirmasi password
                     <input name="password_confirmation" type="password" autocomplete="new-password" @required(! $account->exists)>

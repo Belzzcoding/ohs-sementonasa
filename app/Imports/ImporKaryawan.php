@@ -16,7 +16,7 @@ class ImporKaryawan
 {
     private function kunci(string $token): string
     {
-        return 'st:'.auth()->Guard::id().':'.hash('sha256', session()->getId().$token);
+        return 'st:'.auth()->id().':'.hash('sha256', session()->getId().$token);
     }
 
     public function siapkan(string $periode, array $rows): array
@@ -63,7 +63,7 @@ class ImporKaryawan
                 $impor = DB::table('impor_karyawan')->where('periode', $periode);
                 $meta = [
                     'versi' => $versi + 1, 'jumlah' => count($rows),
-                    'diimpor_oleh' => auth()->Guard::id(), 'diimpor_pada' => now(),
+                    'diimpor_oleh' => auth()->id(), 'diimpor_pada' => now(),
                 ];
 
                 // Perubahan versi dan seluruh baris periode harus berhasil bersamaan.

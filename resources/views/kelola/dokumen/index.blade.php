@@ -93,7 +93,7 @@
             <div class="flex gap-2">
                 <button type="submit" class="ohs-btn ohs-primary">
                     <i data-lucide="search" class="size-4"></i>
-                    Terapkan
+                    Cari
                 </button>
 
                 <a href="{{ route('kelola.dokumen.index',

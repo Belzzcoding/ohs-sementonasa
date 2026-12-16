@@ -15,7 +15,7 @@ class ImporSot
 {
     private function kunci(string $token): string
     {
-        return 'sot:'.auth()->Guard::id().':'.hash('sha256', session()->getId().$token);
+        return 'sot:'.auth()->id().':'.hash('sha256', session()->getId().$token);
     }
 
     public function siapkan(string $periode, array $rincian): array
@@ -62,7 +62,7 @@ class ImporSot
         $data = [
             ...array_intersect_key($rincian['']['total'], array_flip(['aktual', 'aman', 'tidak_aman'])),
             'rincian' => json_encode($rincian, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-            'versi' => $versi + 1, 'diimpor_oleh' => auth()->Guard::id(), 'diimpor_pada' => now(),
+            'versi' => $versi + 1, 'diimpor_oleh' => auth()->id(), 'diimpor_pada' => now(),
         ];
 
         try {
