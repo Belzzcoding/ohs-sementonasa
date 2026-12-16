@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Aktivitas;
 use App\Http\Requests\PenggunaRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -54,12 +55,17 @@ class PenggunaController extends Controller
     {
         $creating = ! $account->exists;
         $this->change($account, function (User $user) use ($request) {
+            $baru = ! $user->exists;
+            $roleLama = $baru ? null : ($user->getRoleNames()->join(', ') ?: 'Tanpa role');
+
             $role = $request->validated('role');
             $active = $request->boolean('active');
             $roleChanged = ! $user->exists || ! $user->hasExactRoles([$role]);
             if ($user->is($request->user()) && ($roleChanged || ! $active)) {
                 throw ValidationException::withMessages(['role' => 'Role dan status akun sendiri tidak dapat diubah.']);
             }
+
+            Aktivitas::pengguna($user, $baru ? 'tambah' : 'ubah', $roleLama);
 
             $user->fill($request->safe()->only(['nama_lengkap', 'email', 'username', 'jabatan']));
             $user->active = $active;
@@ -92,6 +98,8 @@ class PenggunaController extends Controller
             $user->session_version++;
             $user->save();
             $user->delete();
+
+            Aktivitas::pengguna($user, 'arsip');
         });
 
         return to_route('pengguna.index')->with('status', 'Akun dipindahkan ke arsip.');
@@ -104,6 +112,8 @@ class PenggunaController extends Controller
         $this->change($pengguna, function (User $user) {
             $user->active = false;
             $user->restore();
+
+            Aktivitas::pengguna($user, 'pulihkan');
         });
 
         return to_route('pengguna.index', ['status' => 'nonaktif'])->with('status', 'Akun dipulihkan dalam keadaan nonaktif.');
@@ -113,7 +123,7 @@ class PenggunaController extends Controller
     private function change(User $account, callable $operation): void
     {
         DB::transaction(function () use ($account, $operation) {
-            $actorId = auth()->id();
+            $actorId = auth()->Guard::id();
             $users = User::withTrashed()->whereKey(array_filter([$actorId, $account->getKey()]))
                 ->orderBy('id_user')->lockForUpdate()->get()->keyBy('id_user');
             $actor = $users->get($actorId);

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Aktivitas;
 use App\Http\Requests\KpiRequest;
 use App\Models\Kpi;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -66,6 +68,7 @@ class KelolaKpiController extends Controller
             DB::transaction(function () use ($periode, $versi, $data) {
                 if ($versi === 0) {
                     Kpi::create(['periode' => $periode] + $data);
+                    Aktivitas::kpi($periode, 1);
 
                     return;
                 }
@@ -73,6 +76,8 @@ class KelolaKpiController extends Controller
                 $kpi = $this->kunci($periode, $versi);
                 $kpi->versi++;
                 $kpi->fill($data)->save();
+
+                Aktivitas::kpi($periode, $kpi->versi);
             });
         } catch (UniqueConstraintViolationException) {
             return to_route('kelola.kpi.edit', $periode)
@@ -99,10 +104,12 @@ class KelolaKpiController extends Controller
             // Salin hasil beserta bobot saat ini agar publikasi lama tidak ikut dihitung ulang.
             $kpi->publikasi = ['input' => $kpi->draf, 'cards' => $hasil['cards'], 'total' => $hasil['total']];
             $kpi->draf = null;
-            $kpi->terbit_at = now();
+            $kpi->terbit_at = Carbon::now();
             $kpi->diterbitkan_oleh = $request->user()->getKey();
             $kpi->versi++;
             $kpi->save();
+
+            Aktivitas::kpi($periode, $kpi->versi, true);
         });
 
         return to_route('dashboard', ['tahun' => substr($periode, 0, 4), 'bulan' => (int) substr($periode, 5)])

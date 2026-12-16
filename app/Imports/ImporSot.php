@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Aktivitas;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -14,7 +15,7 @@ class ImporSot
 {
     private function kunci(string $token): string
     {
-        return 'sot:'.auth()->id().':'.hash('sha256', session()->getId().$token);
+        return 'sot:'.auth()->Guard::id().':'.hash('sha256', session()->getId().$token);
     }
 
     public function siapkan(string $periode, array $rincian): array
@@ -61,17 +62,20 @@ class ImporSot
         $data = [
             ...array_intersect_key($rincian['']['total'], array_flip(['aktual', 'aman', 'tidak_aman'])),
             'rincian' => json_encode($rincian, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-            'versi' => $versi + 1, 'diimpor_oleh' => auth()->id(), 'diimpor_pada' => now(),
+            'versi' => $versi + 1, 'diimpor_oleh' => auth()->Guard::id(), 'diimpor_pada' => now(),
         ];
 
-        // Satu pernyataan SQL menyimpan seluruh rekap beserta rinciannya.
-        $table = DB::table('sot_bulanan');
         try {
-            if ($versi === 0) {
-                $table->insert(['periode' => $periode] + $data);
-            } elseif (! $table->where(compact('periode', 'versi'))->update($data)) {
-                $this->gagal('Rekap bulan ini sudah berubah. Periksa ulang file.');
-            }
+            DB::transaction(function () use ($periode, $versi, $data) {
+                $table = DB::table('sot_bulanan');
+                if ($versi === 0) {
+                    $table->insert(['periode' => $periode] + $data);
+                } elseif (! $table->where(compact('periode', 'versi'))->update($data)) {
+                    $this->gagal('Rekap bulan ini sudah berubah. Periksa ulang file.');
+                }
+
+                Aktivitas::impor('sot', $periode, $versi + 1, $data['aman'] + $data['tidak_aman']);
+            }, 3);
         } catch (UniqueConstraintViolationException) {
             $this->gagal('Bulan ini baru saja diimpor. Periksa ulang periode.');
         }

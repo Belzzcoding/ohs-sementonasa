@@ -40,10 +40,10 @@
                 </a>
             @endcan
             @can('aktivitas.view')
-                <span class="flex items-center gap-3 px-3 py-3 text-slate-400" aria-disabled="true" title="Belum tersedia">
+                <a href="{{ route('aktivitas.index') }}" class="ohs-nav-link"
+                    @if(request()->routeIs('aktivitas.*')) aria-current="page" @endif>
                     <i data-lucide="history" class="size-4.5"></i>Riwayat Aktivitas
-                    <i data-lucide="lock-keyhole" class="ml-auto size-3.5"></i>
-                </span>
+                </a>
             @endcan
         @endcanany
     </nav>

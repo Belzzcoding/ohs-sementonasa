@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AktivitasController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
@@ -83,6 +84,7 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     });
 
     // Kelola Pengguna
+    Route::get('/aktivitas', AktivitasController::class)->middleware('can:aktivitas.view')->name('aktivitas.index');
     Route::middleware('can:pengguna.manage')->group(function () {
         Route::resource('pengguna', PenggunaController::class)
             ->parameters(['pengguna' => 'pengguna'])

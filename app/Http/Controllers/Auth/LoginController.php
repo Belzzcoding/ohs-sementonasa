@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Aktivitas;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,6 +63,8 @@ class LoginController extends Controller
             'ohs_session_version' => $user->session_version,
         ]);
 
+        Aktivitas::sesi($user, true);
+
         return to_route('dashboard');
     }
 
@@ -70,10 +73,12 @@ class LoginController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $pelaku = $request->user();
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        Aktivitas::sesi($pelaku, false);
 
         return to_route('login');
     }
