@@ -1,12 +1,20 @@
 const byId = (id) => document.getElementById(id);
 const search = byId("list-search");
-const rows = [...byId("kelola-table").tBodies[0].rows];
-const headings = [...byId("kelola-table").tHead.rows[0].cells].map((cell) =>
+const table = byId("kelola-table");
+const rows = [...table.tBodies[0].rows];
+
+const headings = [...table.tHead.rows[0].cells].map((cell) =>
     cell.textContent.trim(),
 );
-for (const row of rows) {
+
+const entries = rows.map((row) => {
     for (const cell of row.cells) cell.dataset.label = headings[cell.cellIndex];
-}
+    const text = [...row.cells]
+        .slice(0, -1)
+        .map((cell) => cell.textContent.trim().toLowerCase());
+    return { row, text };
+});
+
 const empty = byId("list-empty");
 const size = 10;
 let page = 0;
@@ -14,15 +22,13 @@ let page = 0;
 function render(index = 0) {
     page = index;
     const term = search.value.trim().toLowerCase();
-    const matches = rows.filter((row) => {
+    const matches = entries.filter(({ row, text }) => {
         row.hidden = true;
-        return [...row.cells]
-            .slice(0, -1)
-            .some((cell) => cell.textContent.toLowerCase().includes(term));
+        return text.some((value) => value.includes(term));
     });
     const start = page * size;
     const end = Math.min(start + size, matches.length);
-    matches.slice(start, end).forEach((row) => {
+    matches.slice(start, end).forEach(({ row }) => {
         row.hidden = false;
     });
     byId("list-count").textContent = matches.length
@@ -40,13 +46,16 @@ function render(index = 0) {
 
 const params = new URLSearchParams(location.search);
 const initial = params.get(byId("kelola").dataset.filter);
+
 if (initial) search.value = initial;
 search.oninput = () => render();
+
 empty.querySelector("button").onclick = () => {
     search.value = "";
     render();
     search.focus();
 };
+
 function move(step) {
     render(page + step);
     byId("kelola").scrollIntoView({
@@ -55,56 +64,7 @@ function move(step) {
             : "smooth",
     });
 }
+
 byId("list-prev").onclick = () => move(-1);
 byId("list-next").onclick = () => move(1);
 render();
-
-const panel = byId("entry-panel");
-const form = byId("entry-form");
-const summary = byId("entry-summary");
-const confirm = byId("discard-entry");
-
-if (panel && form) {
-    let dirty = false;
-
-    form.oninput = () => {
-        dirty = true;
-        summary.hidden = true;
-    };
-    form.onsubmit = (event) => {
-        event.preventDefault();
-        const lines = [];
-        for (const input of form.querySelectorAll("input, textarea")) {
-            const label = input.labels[0].textContent.trim();
-            const value =
-                input.type === "file"
-                    ? input.files[0]?.name
-                    : input.value.trim();
-            lines.push(label + " — " + (value || "–"));
-        }
-        summary.textContent = lines.join("\n");
-        summary.hidden = false;
-        summary.scrollIntoView({ block: "nearest" });
-    };
-    panel.addEventListener("cancel", (event) => {
-        if (!dirty) return;
-        event.preventDefault();
-        confirm.returnValue = "";
-        confirm.showModal();
-    });
-    confirm.onclose = () => {
-        if (confirm.returnValue !== "confirm") return;
-        panel.close();
-        window.dispatchEvent(
-            new CustomEvent("ohs:toast", {
-                detail: "Isian pratinjau dibuang.",
-            }),
-        );
-    };
-    panel.onclose = () => {
-        form.reset();
-        summary.hidden = true;
-        summary.textContent = "";
-        dirty = false;
-    };
-}

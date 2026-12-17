@@ -32,108 +32,113 @@ import {
     ScanEye,
     ShieldPlus,
     ShieldHalf,
+    FolderOpen,
+    ShieldCheck,
+    GraduationCap,
+    ChartColumn,
+    Building2,
+    FileSpreadsheet,
+    BriefcaseBusiness,
 } from "lucide";
+
+const icons = {
+    Search,
+    ExternalLink,
+    ClipboardCheck,
+    Users,
+    BookText,
+    Cross,
+    LibraryBig,
+    BookA,
+    BookPlus,
+    StickyNote,
+    BookCheck,
+    BookOpenCheck,
+    FileText,
+    Landmark,
+    UserRoundPen,
+    SquareChartGantt,
+    HandCoins,
+    Waypoints,
+    BookDown,
+    Award,
+    PersonStanding,
+    ShieldAlert,
+    Siren,
+    Footprints,
+    Map: MapIcon,
+    Certificate,
+    Binoculars,
+    ContactRound,
+    HardHat,
+    ScanEye,
+    ShieldPlus,
+    ShieldHalf,
+    FolderOpen,
+    ShieldCheck,
+    GraduationCap,
+    ChartColumn,
+    Building2,
+    FileSpreadsheet,
+    BriefcaseBusiness,
+};
+
+const available = new Set(Object.keys(icons).map((key) => key.toLowerCase()));
+for (const icon of document.querySelectorAll("[data-doc-icon]")) {
+    const name = icon.dataset.docIcon.replaceAll("-", "").toLowerCase();
+    if (!available.has(name)) icon.dataset.docIcon = "file-text";
+}
 
 createIcons({
     nameAttr: "data-doc-icon",
-    attrs: {
-        "aria-hidden": "true",
-    },
-    icons: {
-        Search,
-        ExternalLink,
-        ClipboardCheck,
-        Users,
-        BookText,
-        Cross,
-        LibraryBig,
-        BookA,
-        BookPlus,
-        StickyNote,
-        BookCheck,
-        BookOpenCheck,
-        FileText,
-        Landmark,
-        UserRoundPen,
-        SquareChartGantt,
-        HandCoins,
-        Waypoints,
-        BookDown,
-        Award,
-        PersonStanding,
-        ShieldAlert,
-        Siren,
-        Footprints,
-        Map: MapIcon,
-        Certificate,
-        Binoculars,
-        ContactRound,
-        HardHat,
-        ScanEye,
-        ShieldPlus,
-        ShieldHalf,
-    },
+    attrs: { "aria-hidden": "true" },
+    icons,
 });
 
-// ELEMEN HALAMAN DOKUMEN
 const search = document.getElementById("doc-search");
-const group = document.getElementById("doc-group");
-const status = document.getElementById("doc-status");
-const empty = document.getElementById("doc-empty");
-const reset = document.getElementById("doc-reset");
+if (search) initCatalog(search);
 
-const sections = document.querySelectorAll("#dokumen [data-group]");
-const total = document.querySelectorAll("#dokumen [data-doc]").length;
+function initCatalog(search) {
+    const group = document.getElementById("doc-group");
+    const status = document.getElementById("doc-status");
+    const empty = document.getElementById("doc-empty");
+    const sections = [
+        ...document.querySelectorAll("#dokumen [data-group]"),
+    ].map((section) => ({
+        section,
+        cards: [...section.querySelectorAll("[data-doc]")].map((card) => ({
+            card,
+            text: card.dataset.doc.toLowerCase(),
+        })),
+    }));
+    const total = sections.reduce((sum, item) => sum + item.cards.length, 0);
+    const initial = new URLSearchParams(location.search).get("grup");
+    if (sections.some(({ section }) => section.dataset.group === initial))
+        group.value = initial;
 
-// FILTER DAN PENCARIAN DOKUMEN
-function filterDocs() {
-    const term = search.value.trim().toLowerCase();
-    let count = 0;
-
-    for (const section of sections) {
-        // Memeriksa grup yang dipilih.
-        const match = !group.value || group.value === section.dataset.group;
-        let visible = 0;
-        const cards = section.querySelectorAll("[data-doc]");
-
-        for (const card of cards) {
-            // Pencarian berdasarkan judul dan deskripsi.
-            const content = card.dataset.doc.toLowerCase();
-            const matchSearch = content.includes(term);
-
-            // Menentukan kartu yang ditampilkan.
-            card.hidden = !match || !matchSearch;
-            if (!card.hidden) {
-                visible++;
+    function filterDocs() {
+        const term = search.value.trim().toLowerCase();
+        let count = 0;
+        for (const { section, cards } of sections) {
+            const match = !group.value || group.value === section.dataset.group;
+            const before = count;
+            for (const { card, text } of cards) {
+                card.hidden = !match || !text.includes(term);
+                if (!card.hidden) count++;
             }
+            section.hidden = count === before;
         }
-        // Sembunyikan grup yang tidak memiliki hasil.
-        section.hidden = visible === 0;
-
-        count += visible;
+        status.textContent = `Menampilkan ${count} dari ${total} dokumen`;
+        empty.hidden = count !== 0;
     }
 
-    // Memperbarui jumlah dokumen.
-    status.textContent = `Menampilkan ${count} dari ${total} dokumen`;
-
-    // Tampilkan informasi ketika hasil kosong.
-    empty.hidden = count !== 0;
-}
-
-// Pencarian langsung ketika mengetik.
-search.addEventListener("input", filterDocs);
-
-// Filter berdasarkan grup.
-group.addEventListener("change", filterDocs);
-
-// Reset seluruh pencarian.
-reset.addEventListener("click", () => {
-    search.value = "";
-    group.value = "";
-
+    search.addEventListener("input", filterDocs);
+    group.addEventListener("change", filterDocs);
+    document.getElementById("doc-reset").onclick = () => {
+        search.value = "";
+        group.value = "";
+        group.dispatchEvent(new Event("change"));
+        search.focus();
+    };
     filterDocs();
-    search.focus();
-});
-
-// Inisialisasi
-filterDocs();
+}

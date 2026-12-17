@@ -6,16 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Masuk · Dashboard OHS</title>
-
     <link rel="icon" type="image/png" href="{{ asset('assets/img/logo-k3.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     @vite('resources/css/app.css')
 </head>
 
-<body class="grid min-h-dvh place-items-center bg-linear-to-br from-[#edf3fa] to-[#d6e3f2] p-4 md:p-6 font-[Inter,system-ui,sans-serif] text-slate-900 antialiased">
+<body class="grid min-h-dvh place-items-center bg-linear-to-br from-[#edf3fa] to-[#d6e3f2] p-4 md:p-6 font-sans text-slate-900 antialiased">
     <main class="grid w-full max-w-120 overflow-hidden rounded-xl border border-[#bacbe0] bg-white shadow-xl md:min-h-130 md:max-w-240 md:grid-cols-[1.15fr_1fr]" aria-labelledby="login-title">
         {{-- Foto pabrik --}}
         <div class="relative min-h-37.5 bg-slate-900 md:[clip-path:polygon(0_0,100%_0,81%_100%,0_100%)]" aria-hidden="true">
@@ -40,7 +36,7 @@
             </div>
 
             {{-- Judul --}}
-            <h1 id="login-title"class="my-5 text-[28px] leading-tight font-bold tracking-tight text-slate-900 md:my-6 md:text-4xl">
+            <h1 id="login-title" class="my-5 text-[28px] leading-tight font-bold tracking-tight text-slate-900 md:my-6 md:text-4xl">
                 Login<br>Dashboard OHS
             </h1>
 
@@ -49,7 +45,7 @@
                 @csrf
                 {{-- Username --}}
                 <div>
-                    <label for="username"class="mb-2 block text-sm font-semibold text-slate-900">
+                    <label for="username" class="mb-2 block text-sm font-semibold text-slate-900">
                         Username
                     </label>
                     <input type="text" id="username" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" required

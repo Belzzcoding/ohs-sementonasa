@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Karyawan extends Model
@@ -28,17 +29,22 @@ class Karyawan extends Model
 
     public static function totalSot(string $periode, string $departemen): ?int
     {
+        // Jumlah dan baris karyawan disimpan dalam transaksi impor yang sama.
+        if ($departemen === '') {
+            $jumlah = DB::table('impor_karyawan')->where('periode', $periode)->value('jumlah');
+
+            return $jumlah === null ? null : (int) $jumlah;
+        }
+
         $counts = self::ringkasan($periode)->get($periode);
         if (! $counts) {
             return null;
         }
-        if ($departemen === '') {
-            return $counts->sum();
-        }
 
         // Nama departemen pada laporan SOT kadang tidak menyertakan awalan.
         $key = fn ($name) => Str::lower(Str::squish(preg_replace('/^(dep(t)?\.?|department)\s+of\s+/i', '', $name)));
-        $matches = $counts->filter(fn ($n, $name) => $key($name) === $key($departemen));
+        $dicari = $key($departemen);
+        $matches = $counts->filter(fn ($n, $name) => $key($name) === $dicari);
 
         return $matches->isEmpty() ? null : $matches->sum();
     }

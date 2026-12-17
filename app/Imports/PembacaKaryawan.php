@@ -8,14 +8,11 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
-use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Throwable;
-use ZipArchive;
 
-class PembacaKaryawan implements IReadFilter
+class PembacaKaryawan extends PembacaExcel
 {
     private const KOLOM = ['B' => 'Pers.No.', 'E' => 'Personnel Number', 'F' => 'Position', 'J' => 'TXT_DEPT', 'R' => 'Date'];
 
@@ -29,9 +26,7 @@ class PembacaKaryawan implements IReadFilter
     public function baca(UploadedFile $file): array
     {
         $path = $file->getPathname();
-        $this->periksaArsip($path);
-        $reader = new Xlsx;
-        $reader->setLoadSheetsOnly(['ST'])->setReadFilter($this)->setReadEmptyCells(false);
+        $reader = $this->pembaca($path)->setLoadSheetsOnly(['ST']);
 
         try {
             $info = collect($reader->listWorksheetInfo($path))->firstWhere('worksheetName', 'ST');
@@ -56,25 +51,6 @@ class PembacaKaryawan implements IReadFilter
             if (isset($book)) {
                 $book->disconnectWorksheets();
             }
-        }
-    }
-
-    private function periksaArsip(string $path): void
-    {
-        $zip = new ZipArchive;
-        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-            $this->gagal('Isi file bukan workbook XLSX yang valid.');
-        }
-        try {
-            $size = 0;
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $size += $zip->statIndex($i)['size'];
-                if ($size > 32 * 1024 * 1024 || $i >= 1000) {
-                    $this->gagal('Workbook terlalu besar setelah dibuka. Gunakan file yang hanya berisi sheet ST.');
-                }
-            }
-        } finally {
-            $zip->close();
         }
     }
 
@@ -195,10 +171,5 @@ class PembacaKaryawan implements IReadFilter
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
 
         return $date && $date->format('Y-m-d') === $value && $value >= '1000-01-01' ? $value : false;
-    }
-
-    private function gagal(string|array $pesan): never
-    {
-        throw ValidationException::withMessages(['file' => $pesan]);
     }
 }

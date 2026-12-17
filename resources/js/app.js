@@ -1,15 +1,5 @@
-if (document.getElementById("drawer")) {
-    import("./ohs");
-}
+const has = (id) => Boolean(document.getElementById(id));
 
-if (document.getElementById("user-list")) {
-    import("./pengguna");
-}
-
-if (document.getElementById("dokumen-list")) {
-    import("./dokumen-form");
-}
-
-if (document.getElementById("kpi-form")) {
-    import("./kpi");
-}
+if (has("drawer")) import("./ohs");
+if (has("user-list") || has("dokumen-list")) import("./panel");
+if (has("kpi-form")) import("./kpi");

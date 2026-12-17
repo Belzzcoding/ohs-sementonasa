@@ -148,10 +148,10 @@
                     @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
                 </ul>
             @endif
-            <label>Nama lengkap<input name="nama_lengkap" required maxlength="255" value="{{ old('nama_lengkap', $account->nama_lengkap) }}"></label>
-            <label>Username<input name="username" required maxlength="100" value="{{ old('username', $account->username) }}"></label>
-            <label>Email<input name="email" type="email" required maxlength="255" value="{{ old('email', $account->email) }}"></label>
-            <label>Jabatan (opsional)<input name="jabatan" maxlength="100" value="{{ old('jabatan', $account->jabatan) }}"></label>
+            <label>Nama lengkap<input name="nama_lengkap" required maxlength="255" value="{{ old('nama_lengkap', $account->nama_lengkap) }}" autocomplete="off"></label>
+            <label>Username<input name="username" required maxlength="100" value="{{ old('username', $account->username) }}" autocomplete="off"></label>
+            <label>Email<input name="email" type="email" required maxlength="255" value="{{ old('email', $account->email) }}" autocomplete="off"></label>
+            <label>Jabatan (opsional)<input name="jabatan" maxlength="100" value="{{ old('jabatan', $account->jabatan) }}" autocomplete="off"></label>
             <div class="grid grid-cols-2 gap-3">
                 <label>Role
                     <select name="role" @disabled($own)>

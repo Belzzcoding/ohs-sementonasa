@@ -7,14 +7,11 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
-use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Throwable;
-use ZipArchive;
 
-class PembacaSot implements IReadFilter
+class PembacaSot extends PembacaExcel
 {
     private const KOLOM = [
         'A' => 'No', 'B' => 'No. Document', 'D' => 'Tanggal Observasi', 'F' => 'Observer',
@@ -29,9 +26,8 @@ class PembacaSot implements IReadFilter
     public function baca(UploadedFile $file, string $periode): array
     {
         $path = $file->getPathname();
-        $this->periksaArsip($path);
-        $reader = new Xlsx;
-        $reader->setReadFilter($this)->setReadEmptyCells(false);
+        $reader = $this->pembaca($path);
+
         try {
             $sheets = $reader->listWorksheetInfo($path);
             if (count($sheets) !== 1) {
@@ -55,25 +51,6 @@ class PembacaSot implements IReadFilter
             if (isset($book)) {
                 $book->disconnectWorksheets();
             }
-        }
-    }
-
-    private function periksaArsip(string $path): void
-    {
-        $zip = new ZipArchive;
-        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-            $this->gagal('File bukan workbook XLSX yang valid.');
-        }
-        try {
-            $size = 0;
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $size += $zip->statIndex($i)['size'];
-                if ($size > 32 * 1024 * 1024 || $i >= 1000) {
-                    $this->gagal('Ukuran isi workbook melebihi batas 32 MB atau 1.000 entri.');
-                }
-            }
-        } finally {
-            $zip->close();
         }
     }
 
@@ -189,10 +166,5 @@ class PembacaSot implements IReadFilter
             'departemen' => $departemen, 'workgroup' => $workgroup,
             'dokumen' => array_map('array_values', $scope['dokumen']),
         ];
-    }
-
-    private function gagal(string $pesan): never
-    {
-        throw ValidationException::withMessages(['file' => $pesan]);
     }
 }

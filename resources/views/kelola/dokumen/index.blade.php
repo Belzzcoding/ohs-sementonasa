@@ -2,7 +2,7 @@
 @section('title', 'Kelola Dokumen')
 
 @section('navbar-action')
-    <a href="{{ route('dokumen') }}" class="ohs-btn">
+    <a href="{{ route('dokumen', request()->only('grup')) }}" class="ohs-btn">
         <i data-lucide="external-link" class="size-4"></i>
         <span class="hidden sm:inline">Lihat Laporan</span>
     </a>
@@ -93,7 +93,7 @@
             <div class="flex gap-2">
                 <button type="submit" class="ohs-btn ohs-primary">
                     <i data-lucide="search" class="size-4"></i>
-                    Cari
+                    Terapkan
                 </button>
 
                 <a href="{{ route('kelola.dokumen.index',
@@ -128,7 +128,7 @@
                             <td class="px-5 py-4">
                                 <div class="flex items-center gap-3">
                                     <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600">
-                                        <i data-lucide="{{ $row->ikon }}" class="size-5"></i>
+                                        <i data-doc-icon="{{ $row->ikon }}" class="size-5"></i>
                                     </span>
 
                                     <div class="max-w-md">
