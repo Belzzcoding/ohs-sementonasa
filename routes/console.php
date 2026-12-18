@@ -7,6 +7,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
@@ -211,3 +212,56 @@ Artisan::command('dokumen:migrasi', function () {
     return 0;
 
 })->purpose('Memindahkan katalog dokumen JSON ke database');
+
+Artisan::command('ohs:bersihkan {--jalankan : Hapus baris yang melewati batas retensi}', function () {
+    $hapus = $this->option('jalankan');
+    if ($hapus && ! config('ohs.bersihkan')) {
+        $this->error('Penghapusan belum aktif. Periksa OHS_AUTO_CLEANUP.');
+
+        return 1;
+    }
+
+    $auth = config('ohs.hari_auth');
+    $data = config('ohs.hari_aktivitas');
+    $menit = (int) config('session.lifetime');
+    if ($auth < 1 || $data < 1 || $menit < 1 || max($auth, $data) > 36500) {
+        $this->error('Gunakan retensi 1–36500 hari dan masa sesi positif.');
+
+        return 1;
+    }
+
+    $now = now('UTC')->toImmutable();
+    $daftar = [
+        "Autentikasi (> $auth hari)" => DB::table('aktivitas')
+            ->where('modul', 'sesi')->where('waktu_utc', '<', $now->subDays($auth)),
+        "Pengelolaan (> $data hari)" => DB::table('aktivitas')
+            ->where('modul', '!=', 'sesi')->where('waktu_utc', '<', $now->subDays($data)),
+        'Sesi OHS kedaluwarsa' => DB::table('sesi_ohs')->where('akhir', '<=', $now->timestamp),
+    ];
+
+    if (config('session.driver') === 'database') {
+        $daftar['Sesi Laravel kedaluwarsa'] = DB::connection(config('session.connection'))
+            ->table(config('session.table'))->where('last_activity', '<', $now->subMinutes($menit)->timestamp);
+    }
+
+    $this->info($hapus ? 'Pembersihan aktif' : 'Simulasi saja. Tidak ada data yang dihapus.');
+    foreach ($daftar as $label => $query) {
+        if (! $hapus) {
+            $this->line($label.' = '.$query->count());
+
+            continue;
+        }
+
+        // Periksa ulang syarat waktu pada DELETE agar sesi yang diperbarui tetap aman.
+        $jumlah = 0;
+        (clone $query)->select('id')->chunkById(500, function ($rows) use ($query, &$jumlah) {
+            $jumlah += (clone $query)->whereIn('id', $rows->pluck('id'))->delete();
+        }, 'id');
+        $this->line("$label = $jumlah");
+    }
+
+    return 0;
+})->purpose('Simulasikan atau jalankan pembersihan riwayat dan sesi OHS');
+
+Schedule::command('ohs:bersihkan --jalankan')->hourly()->withoutOverlapping(60)
+    ->when(fn () => config('ohs.bersihkan'));

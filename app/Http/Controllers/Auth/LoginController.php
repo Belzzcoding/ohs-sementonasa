@@ -6,6 +6,8 @@ use App\Aktivitas;
 use App\AturanPassword;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\CheckOhsSession;
+use App\Models\User;
+use App\SesiAkun;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +54,12 @@ class LoginController extends Controller
             RateLimiter::hit($akun, self::JENDELA_DETIK);
             RateLimiter::hit($jaringan, self::JENDELA_DETIK);
 
+            // Hanya catat percobaan yang mengacu ke akun aktif, tanpa menyimpan input bebas.
+            $target = User::where('username', $username)->where('active', true)->first();
+            if ($target) {
+                Aktivitas::sesi($target, 'gagal');
+            }
+
             return to_route('login')->withErrors(['login' => 'Username atau password salah!']);
         }
 
@@ -63,7 +71,7 @@ class LoginController extends Controller
         $user->save();
         CheckOhsSession::mulai($request);
 
-        Aktivitas::sesi($user, true);
+        Aktivitas::sesi($user, 'masuk');
 
         return to_route('dashboard');
     }
@@ -71,10 +79,11 @@ class LoginController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         $pelaku = $request->user();
+        SesiAkun::sekarang($request)->delete();
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        Aktivitas::sesi($pelaku, false);
+        Aktivitas::sesi($pelaku, 'keluar');
 
         return to_route('login');
     }

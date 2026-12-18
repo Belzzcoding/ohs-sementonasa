@@ -18,7 +18,8 @@
                 </span>
                 <div>
                     <h2 class="text-lg font-semibold">Aktivitas Unit OHS</h2>
-                    <p class="mt-1 text-sm text-slate-500">Telusuri sesi pengguna dan perubahan data yang berhasil disimpan.</p>
+                    <p class="mt-1 text-sm text-slate-500">Retensi autentikasi {{ config('ohs.hari_auth') }} hari · Pengelolaan data {{ config('ohs.hari_aktivitas') }} hari.
+                        @unless (config('ohs.bersihkan')) Pembersihan otomatis belum diaktifkan. @endunless</p>
                 </div>
             </div>
             <p class="text-xs font-medium text-slate-500">Zona waktu WITA (UTC+8)</p>
@@ -46,7 +47,7 @@
                 </label>
             @endforeach
             <div class="flex gap-2">
-                <button class="ohs-btn ohs-primary" type="submit">Cari</button>
+                <button class="ohs-btn ohs-primary" type="submit">Terapkan</button>
                 <a class="ohs-btn" href="{{ route('aktivitas.index') }}">Reset</a>
             </div>
             @if ($errors->any())
@@ -82,7 +83,7 @@
                             $warna = match ($row->aksi) {
                                 'terbit', 'pulihkan', 'tambah' => 'bg-emerald-50 text-emerald-800',
                                 'ganti', 'ubah' => 'bg-amber-50 text-amber-800',
-                                'arsip', 'hapus' => 'bg-red-50 text-red-700',
+                                'arsip', 'hapus', 'gagal' => 'bg-red-50 text-red-700',
                                 'masuk', 'keluar' => 'bg-slate-100 text-slate-700',
                                 default => 'bg-blue-50 text-blue-700',
                             };
@@ -95,6 +96,9 @@
                                 </time>
                             </td>
                             <td class="min-w-0 wrap-anywhere @4xl:max-w-52 @4xl:px-5 @4xl:py-4">
+                                @if ($row->aksi === 'gagal')
+                                    <span class="block text-xs text-slate-500">Akun tujuan</span>
+                                @endif
                                 <span class="font-semibold">{{ $row->username }}</span>
                                 <span class="mt-1 block text-xs text-slate-500">{{ $row->peran }} · #{{ $row->pelaku_id }}</span>
                             </td>

@@ -15,6 +15,7 @@ final class Aktivitas
     ];
 
     public const AKSI = [
+        'gagal' => 'Percobaan login gagal', 'cabut' => 'Sesi dicabut',
         'reset_email' => 'Reset password via email',
         'password' => 'Ganti password', 'sesi_lain' => 'Keluar dari sesi lain',
         'masuk' => 'Masuk', 'keluar' => 'Keluar', 'tambah' => 'Ditambahkan',
@@ -30,6 +31,10 @@ final class Aktivitas
             return;
         }
 
+        if ($modul === 'sesi') {
+            $ringkasan .= ' · '.SesiAkun::perangkat(request()).' · '.(request()->ip() ?? 'IP tidak tersedia');
+        }
+
         DB::table('aktivitas')->insert([
             'waktu_utc' => now('UTC'), 'pelaku_id' => $pelaku->getKey(),
             'username' => $pelaku->username, 'peran' => $pelaku->getRoleNames()->join(', ') ?: 'Tanpa role',
@@ -37,12 +42,17 @@ final class Aktivitas
         ]);
     }
 
-    public static function sesi(User $pelaku, bool $masuk): void
+    public static function sesi(User $pelaku, string $aksi): void
     {
         // Kegagalan pencatatan tidak boleh menghambat pengguna keluar.
         try {
-            self::catat('sesi', $masuk ? 'masuk' : 'keluar', 'Akun #'.$pelaku->getKey(),
-                $masuk ? 'Login berhasil' : 'Keluar melalui menu profil', $pelaku);
+            $pesan = match ($aksi) {
+                'masuk' => 'Login berhasil',
+                'gagal' => 'Percobaan masuk ke akun ini gagal',
+                'keluar' => 'Keluar melalui menu profil',
+                'cabut' => 'Satu sesi lain dicabut',
+            };
+            self::catat('sesi', $aksi, 'Akun #'.$pelaku->getKey(), $pesan, $pelaku);
         } catch (Throwable $e) {
             report($e);
         }

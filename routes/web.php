@@ -15,14 +15,12 @@ use App\Http\Controllers\KelolaSotController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
-use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Route;
-
 
 // Guest Routes (pengguna belum login)
 Route::middleware('guest')->group(function () {
     Route::view('/', 'auth.login')->name('login');
-    Route::post('/login', [LoginController::class,'store'])->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 
     Route::view('/lupa-password', 'auth.lupa-password')->name('password.request');
     Route::post('/lupa-password', [PemulihanController::class, 'kirim'])
@@ -37,7 +35,6 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // logout
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    // Sesi dan edit akun
     Route::prefix('akun')->name('akun.')->group(function () {
         Route::get('/sesi', [KeamananController::class, 'waktu'])->name('sesi');
         Route::post('/aktivitas', [KeamananController::class, 'waktu'])->name('aktivitas');
@@ -51,9 +48,12 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
         });
     });
 
-    Route::view('/akun/keamanan', 'auth.keamanan')->name('akun.keamanan');
+    // Setiap akun hanya boleh mengelola keamanan sesinya sendiri.
+    Route::get('/akun/keamanan', [KeamananController::class, 'index'])->name('akun.keamanan');
     Route::middleware('throttle:keamanan-akun')->group(function () {
         Route::put('/akun/password', [KeamananController::class, 'password'])->name('akun.password');
+        Route::delete('/akun/perangkat/{perangkat}', [KeamananController::class, 'cabut'])
+            ->whereUuid('perangkat')->name('akun.cabut');
         Route::delete('/akun/sesi-lain', [KeamananController::class, 'keluarLain'])->name('akun.sesi-lain');
     });
 
@@ -71,17 +71,17 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     });
 
     // Kelola Data
-    Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.view')->group(function (){
+    Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.view')->group(function () {
         // KPI
         Route::prefix('kpi')->name('kpi.')->controller(KelolaKpiController::class)
-                ->where(['periode' => '[1-9][0-9]{3}-(0[1-9]|1[0-2])'])->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::post('/hitung', 'hitung')->name('hitung');
-                    Route::get('/{periode}', 'edit')->name('edit');
-                    Route::put('/{periode}', 'simpan')->name('simpan');
-                    Route::patch('/{periode}/terbitkan', 'terbitkan')
-                        ->middleware('can:kpi.publish')->name('terbitkan');
-        });
+            ->where(['periode' => '[1-9][0-9]{3}-(0[1-9]|1[0-2])'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/hitung', 'hitung')->name('hitung');
+                Route::get('/{periode}', 'edit')->name('edit');
+                Route::put('/{periode}', 'simpan')->name('simpan');
+                Route::patch('/{periode}/terbitkan', 'terbitkan')
+                    ->middleware('can:kpi.publish')->name('terbitkan');
+            });
 
         // SOT
         Route::prefix('sot')->name('sot.')->controller(KelolaSotController::class)
@@ -90,7 +90,7 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
                 Route::post('/periksa', 'periksa')->middleware('throttle:10,1')->name('periksa');
                 Route::post('/simpan', 'simpan')->name('simpan');
                 Route::post('/batal', 'batal')->name('batal');
-        });
+            });
 
         // Karyawan
         Route::prefix('karyawan')->name('karyawan.')->controller(KelolaKaryawanController::class)
@@ -99,10 +99,10 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
                 Route::post('/periksa', 'periksa')->middleware('throttle:10,1')->name('periksa');
                 Route::post('/simpan', 'simpan')->name('simpan');
                 Route::post('/batal', 'batal')->name('batal');
-        });
+            });
 
         // Dokumen
-        Route::controller(KelolaDokumenController::class)->prefix('dokumen')->name('dokumen.')->group(function() {
+        Route::controller(KelolaDokumenController::class)->prefix('dokumen')->name('dokumen.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->middleware('can:data.create')->name('store');
             Route::put('/{dokumen}', 'update')->middleware('can:data.update')->name('update');
@@ -111,7 +111,7 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
         });
     });
 
-    // Riwayat Aktivitas dan Kelola Pengguna
+    // Riwayat Aktivitas dan Manajemen Pengguna
     Route::get('/aktivitas', AktivitasController::class)->middleware('can:aktivitas.view')->name('aktivitas.index');
     Route::middleware('can:pengguna.manage')->group(function () {
         Route::resource('pengguna', PenggunaController::class)

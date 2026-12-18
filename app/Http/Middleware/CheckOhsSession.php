@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\SesiAkun;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,7 @@ class CheckOhsSession
             // Penanda sinkronisasi tab, terpisah dari ID sesi dan token CSRF.
             'ohs_tab' => bin2hex(random_bytes(16)),
         ]);
+        $request->session()->put(SesiAkun::KUNCI, SesiAkun::mulai($request));
     }
 
     public function handle(Request $request, Closure $next): Response
@@ -35,7 +37,8 @@ class CheckOhsSession
 
         // Selalu uji kedua tenggat sebelum menerima aktivitas baru.
         if (! $user->active || $user->session_version !== $session->get('ohs_session_version')
-            || ! is_int($maksimal) || ! is_int($diam) || $now >= min($maksimal, $diam)) {
+            || ! is_int($maksimal) || ! is_int($diam) || $now >= min($maksimal, $diam)
+            || ! SesiAkun::sekarang($request)->exists()) {
             Auth::logout();
             $session->invalidate();
             $session->regenerateToken();
@@ -51,6 +54,7 @@ class CheckOhsSession
         $form = ! $request->isMethodSafe() && ! $request->expectsJson();
         if (! $request->routeIs('akun.sesi') && ($navigasi || $form || $request->routeIs('akun.aktivitas'))) {
             $session->put('ohs_idle_at', $now + self::DIAM);
+            SesiAkun::sentuh($request);
         }
 
         return $next($request);
