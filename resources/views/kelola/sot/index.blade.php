@@ -27,6 +27,7 @@
     @php
         $lama = $preview['lama'];
         $baru = $preview['baru'];
+        $dampak = $preview['dampak'];
         $total = $baru['aman'] + $baru['tidak_aman'];
     @endphp
     <section class="{{ $panel }}">
@@ -62,28 +63,45 @@
                     </p>
                 @endif
             </div>
-            <form method="POST" action="{{ route('kelola.sot.simpan') }}">
-                @csrf
-                <input type="hidden" name="token" value="{{ $preview['token'] }}">
+            <div>
                 <p class="text-sm text-slate-600">Total observasi</p>
                 <p class="my-1 text-3xl font-semibold">{{ $n($total) }} <span class="text-base text-slate-600">temuan</span></p>
                 <p class="text-sm text-slate-600">{{ $n($total - $baru['to']) }} SOT · {{ $n($baru['to']) }} TO</p>
+                <p class="mt-3 text-sm text-slate-600">{{ $n($dampak['baru']) }} temuan mulai dengan status <b>Belum ditindaklanjuti</b>.</p>
                 @if ($lama)
-                    <div class="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-                        <p>Seluruh rekap lama untuk {{ $bulan($preview['periode']) }} ({{ $n($lama['aman'] + $lama['tidak_aman']) }} temuan) akan diganti.</p>
-                        <label class="mt-3 flex items-start gap-2 font-medium">
-                            <input type="checkbox" name="ganti" value="1" class="mt-1" required>
-                            Saya setuju mengganti data. Setelah disimpan, data lama bulan ini tidak dapat dipulihkan melalui aplikasi.
-                        </label>
-                    </div>
+                    <p class="mt-2 text-sm">{{ $dampak['cocok'] }} cocok, termasuk {{ $dampak['selesai'] }} yang sudah ditindaklanjuti.</p>
                 @endif
-                <div class="mt-5 flex flex-wrap gap-2">
-                    <button class="ohs-btn ohs-primary" type="submit">{{ $lama ? 'Ganti data' : 'Simpan impor' }}</button>
-                    <button class="ohs-btn" type="submit" formnovalidate formaction="{{ route('kelola.sot.batal') }}">Batal</button>
-                </div>
-                <p class="mt-3 text-xs text-slate-500">Pratinjau berlaku 15 menit.</p>
-            </form>
+            </div>
         </div>
+        <form method="POST" action="{{ route('kelola.sot.simpan') }}" class="border-t border-slate-200 p-4 sm:p-6">
+            @csrf
+            <input type="hidden" name="token" value="{{ $preview['token'] }}">
+            <x-target-sot :aktual="$preview['aktual']" :target="$preview['target']" :unik="$baru['aktual']" :perusahaan="$lama['target_perusahaan'] ?? null" />
+            @if ($lama)
+                <div class="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+                    <p>Seluruh rekap lama untuk {{ $bulan($preview['periode']) }} ({{ $n($lama['aman'] + $lama['tidak_aman']) }} temuan) akan diganti.</p>
+                    @if ($preview['tinjau'])
+                        <p class="mt-2">{{ $dampak['lepas'] }} temuan lama tidak cocok secara unik. {{ $dampak['hilang'] }} status selesai tidak akan dibawa.</p>
+                        @if ($preview['hilang'])
+                            <p class="mt-2">Departemen bertarget di luar file baru · {{ implode(', ', $preview['hilang']) }}. Periksa kemungkinan perubahan nama.</p>
+                        @endif
+                        <label class="mt-3 flex items-start gap-2 font-medium">
+                            <input type="checkbox" name="tinjau" value="1" class="mt-1" required>
+                            Saya sudah meninjau dampak terhadap target dan status tindak lanjut.
+                        </label>
+                    @endif
+                    <label class="mt-3 flex items-start gap-2 font-medium">
+                        <input type="checkbox" name="ganti" value="1" class="mt-1" required>
+                        Saya setuju mengganti data. Setelah disimpan, data lama bulan ini tidak dapat dipulihkan melalui aplikasi.
+                    </label>
+                </div>
+            @endif
+            <div class="mt-5 flex flex-wrap gap-2">
+                <button class="ohs-btn ohs-primary" type="submit">{{ $lama ? 'Ganti data' : 'Simpan impor' }}</button>
+                <button class="ohs-btn" type="submit" formnovalidate formaction="{{ route('kelola.sot.batal') }}">Batal</button>
+            </div>
+            <p class="mt-3 text-xs text-slate-500">Pratinjau berlaku 15 menit.</p>
+        </form>
     </section>
 @else
     <section class="{{ $panel }} p-5 sm:p-6">
@@ -132,7 +150,13 @@
                             <td data-label="Tidak aman" class="text-red-700">{{ $n($row->tidak_aman) }}</td>
                             <td data-label="Total observasi" class="font-semibold">{{ $n($row->aman + $row->tidak_aman) }}</td>
                             <td data-label="Versi">{{ $row->versi }}</td>
-                            <td><a href="{{ route('sot', ['periode' => $row->periode]) }}">Lihat laporan <i data-lucide="chevron-right"></i></a></td>
+                            <td><div class="flex flex-wrap justify-end gap-x-4 gap-y-2">
+                                @can('data.update')
+                                    <a href="{{ route('kelola.sot.target', $row->periode) }}">Target</a>
+                                    <a href="{{ route('kelola.sot.temuan', $row->periode) }}">Tindak lanjut</a>
+                                @endcan
+                                <a href="{{ route('sot', ['periode' => $row->periode]) }}">Laporan <i data-lucide="chevron-right"></i></a>
+                            </div></td>
                         </tr>
                     @endforeach
                 </tbody>

@@ -4,6 +4,7 @@ if (has("drawer")) import("./ohs");
 if (has("peringatan-sesi")) import("./sesi");
 if (has("user-list") || has("dokumen-list")) import("./panel");
 if (has("kpi-form")) import("./kpi");
+if (has("target-sot") || has("tindak-sot")) import("./kelola-sot");
 
 const impor = document.getElementById("impor-bulanan");
 if (impor) {

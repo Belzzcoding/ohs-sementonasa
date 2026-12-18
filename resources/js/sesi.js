@@ -31,7 +31,6 @@ function keLogin() {
 function tampilkan() {
     if (keluar) return;
     const sisa = batas() - sekarang();
-
     if (sisa <= 0) {
         // Cek sekali lagi jika tab lama tertidur saat tab lain aktif.
         document.body.style.visibility = "hidden";
@@ -39,12 +38,10 @@ function tampilkan() {
         return;
     }
     document.body.style.visibility = "";
-
     if (sisa > 120) {
         if (dialog.open) dialog.close();
         return;
     }
-
     const mutlak = maksimal <= diam;
     if (mutlak && diingatkan) return;
     info.textContent = mutlak
@@ -54,7 +51,6 @@ function tampilkan() {
     timer.textContent = [Math.floor(sisa / 60), sisa % 60]
         .map((n) => String(n).padStart(2, "0"))
         .join(":");
-
     if (!dialog.open) {
         dialog.showModal();
         if (!lanjut.disabled) lanjut.focus();
@@ -118,12 +114,10 @@ function aktivitas(event) {
 for (const jenis of ["pointerdown", "keydown", "wheel", "touchmove", "input"]) {
     document.addEventListener(jenis, aktivitas, { passive: true });
 }
-
 dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     if (maksimal <= diam) lanjut.click();
 });
-
 lanjut.onclick = () => {
     if (maksimal <= diam) {
         diingatkan = true;
@@ -142,11 +136,11 @@ if (kanal) {
     };
     kanal.postMessage(diam);
 }
-
 document.addEventListener("visibilitychange", () => {
     if (!document.hidden) sinkron(false);
 });
-
+// Navigasi formulir sudah memperbarui aktivitas sesi di server.
+document.addEventListener("submit", () => clearTimeout(tertunda));
 window.addEventListener("pagehide", () => clearTimeout(tertunda));
 setInterval(tampilkan, 1000);
 tampilkan();

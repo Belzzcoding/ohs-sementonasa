@@ -23,8 +23,9 @@
             $jumlahKaryawan === null ? 'Data karyawan belum tersedia untuk cakupan ini' : "Data karyawan $period"],
         ['clipboard-list','Total Observasi','Aman + tidak aman',$n($total),'temuan',"Aman $a · Tidak aman $b"],
         ['shield-check','Observasi Aman','Perilaku dan kondisi aman',$n($safe),'temuan',"$a dari total observasi"],
-        ['triangle-alert','Observasi Tidak Aman','Perlu tindak lanjut',$n($unsafe),'temuan','Tindak lanjut belum tersedia'],
-        ['target','Pengamat unik','Berdasarkan nama Observer',$n($observers),'orang','Target pengamat belum tersedia'],
+        ['triangle-alert','Observasi Tidak Aman','Perlu tindak lanjut',$n($unsafe),'temuan',$selesai === null ? 'Rincian belum tersedia' : $n($unsafe - $selesai).' belum ditindaklanjuti'],
+        ['target','Realisasi Pengamat',$loc !== '' ? 'Lokasi terpilih' : ($dept === '' ? 'Perusahaan' : $dept),$pct($observers, $sasaran),'',
+            $n($observers).' pengamat · '.($sasaran ? 'Target '.$n($sasaran) : ($loc === '' ? 'Target belum diisi' : 'Tanpa target lokasi'))],
     ];
 @endphp
 
@@ -70,7 +71,7 @@
             <h2>Ringkasan Laporan SOT</h2>
             <p>Periode: <b class="text-slate-900">{{ $period }}</b></p>
         </div>
-        <div class="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3 @6xl:grid-cols-5">
+        <div class="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
             @foreach($cards as [$icon,$title,$sub,$value,$unit,$note])
                 <article class="sot-panel flex flex-col gap-2 p-4!">
                     <div class="flex items-center gap-3">
@@ -89,25 +90,37 @@
     <section class="sot-panel">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2>Pengamat per Departemen</h2>
+                <h2>Pengamat vs Target per Departemen</h2>
                 <p>{{ $period }} · {{ count($bars) }} departemen</p>
             </div>
-            <span class="text-xs"><b class="text-blue-600">■</b> Pengamat unik</span>
+            <div class="flex flex-wrap gap-3 text-xs">
+                <span><b class="text-blue-600">■</b> Aktual</span>
+                @if ($loc === '')
+                    <span><b class="text-slate-400">■</b> Target</span>
+                    <span><b class="text-amber-600">●</b> Realisasi</span>
+                    <span><b class="text-red-600">┄</b> Minimum 85%</span>
+                @endif
+            </div>
         </div>
         <div class="relative my-4 h-85">
-            <canvas id="sot-chart" data-bars="{{ json_encode($bars) }}" role="img" aria-label="Jumlah pengamat. Rincian tersedia pada kartu di bawah."></canvas>
+            <canvas id="sot-chart" data-bars="{{ json_encode($bars) }}" data-target="{{ json_encode((object) $target) }}" data-global="{{ (int) ($loc === '') }}" role="img" aria-label="Jumlah pengamat. Rincian tersedia pada kartu di bawah."></canvas>
         </div>
+        @if ($loc !== '')<p>Target berlaku untuk semua lokasi. Hapus filter lokasi untuk membandingkan realisasi.</p>@endif
         <p>Nama yang sama dihitung sekali di tiap departemen dan sekali pada total perusahaan. Pilih departemen untuk melihat nomor dokumen tidak aman.</p>
         <div id="departments" class="mt-4 grid grid-cols-2 gap-2 border-t border-slate-200 pt-4 sm:grid-cols-[repeat(auto-fill,minmax(125px,1fr))]">
             @foreach ($bars as $name => $count)
+                @php
+                    $tujuan = $target[$name] ?? null;
+                @endphp
                 <button data-open="dept-{{ $loop->index }}" @if($loop->iteration>8) data-extra @endif
                         class="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-left text-xs hover:border-blue-400 hover:bg-blue-50">
                     <span>{{ $name }}</span>
-                    <strong class="mt-auto text-xl text-slate-900">{{ $n($count) }} <span class="text-xs font-normal text-slate-500">orang</span></strong>
+                    <strong class="mt-auto text-lg text-slate-900">{{ $pct($count, $tujuan) }}</strong>
+                    <span>{{ $n($count) }} / {{ $tujuan ? $n($tujuan) : '–' }} orang</span>
                 </button>
                 <dialog id="dept-{{ $loop->index }}" aria-label="{{ $name }}">
                     <h2>{{ $name }}</h2>
-                    <p>{{ $count }} pengamat · Target belum tersedia</p>
+                    <p>{{ $count }} pengamat · Target {{ $tujuan ?? '–' }} · Realisasi {{ $pct($count, $tujuan) }}</p>
                     <h3 class="mt-4 font-semibold">Nomor Dokumen Tidak Aman</h3>
                     <ul class="mt-2 grid max-h-60 grid-cols-2 gap-2 overflow-y-auto">
                         @forelse ($dokumen[$name] ?? [] as $nomor)
@@ -158,7 +171,7 @@
                         <h2>{{ $name }}</h2>
                         <p>{{ $period }} · {{ $n($sum) }} observasi</p>
                         <p>{{ $s }} aman · {{ $u }} tidak aman</p>
-                        <p>Status tindak lanjut belum tersedia.</p>
+                        <p>{{ $u === 0 ? 'Tidak ada temuan tidak aman.' : ($selesai === null ? 'Rincian belum tersedia.' : (($status[$name]->selesai ?? 0).' dari '.$u.' sudah ditindaklanjuti.')) }}</p>
                         <form method="dialog"><button>Tutup</button></form>
                     </dialog>
                 @endforeach
@@ -187,23 +200,54 @@
                     <h2>Status Tindak Lanjut</h2>
                     <span>{{ $n($unsafe) }} temuan tidak aman</span>
                 </div>
-                <p class="mt-4 text-sm text-slate-900">Status tindak lanjut belum tersedia.</p>
+                @if (!$unsafe)
+                    <p class="mt-4">Tidak ada temuan tidak aman pada cakupan ini.</p>
+                @elseif ($selesai === null)
+                    <p class="mt-4">Rincian tindak lanjut belum tersedia untuk periode ini.</p>
+                @else
+                    <div class="my-4 h-2.5 overflow-hidden rounded-full bg-amber-400">
+                        <div class="h-full bg-emerald-600" style="width:{{ 100*$selesai/$unsafe }}%"></div>
+                    </div>
+                    @foreach (['Sudah ditindaklanjuti' => $selesai, 'Belum ditindaklanjuti' => $unsafe - $selesai] as $label => $value)
+                        <p class="mt-2 flex flex-wrap justify-between gap-2">
+                            <span><b class="{{ $loop->first ? 'text-emerald-600' : 'text-amber-500' }}">●</b> {{ $label }}</span>
+                            <strong class="text-slate-900">{{ $n($value) }} · {{ $pct($value, $unsafe) }}</strong>
+                        </p>
+                    @endforeach
+                    @if ($terakhir)
+                        <p class="mt-4 text-xs">Diperbarui {{ \Carbon\Carbon::parse($terakhir, 'UTC')->setTimezone('Asia/Makassar')->locale('id')->translatedFormat('d M Y H:i') }} WITA</p>
+                    @endif
+                @endif
+                @can('sot.import')
+                    <a class="mt-4 inline-flex font-semibold text-blue-700" href="{{ route('kelola.sot.temuan', ['periode' => $periodeSot, 'lokasi' => $loc, 'workgroup' => $wg]) }}">Lihat tindak lanjut →</a>
+                @endcan
             </section>
         </div>
     </div>
 
     <section class="sot-panel">
-        <h2>Tren Pengamat Unik</h2>
-        <p>Seluruh perusahaan · Januari sampai Desember {{ $tahun }}</p>
+        <h2>Tren Realisasi Pelaporan SOT</h2>
+        <p>Seluruh perusahaan · Januari sampai Desember {{ $tahun }} · Minimum 85%</p>
         <div class="relative mt-4 h-64">
-            <canvas id="sot-tren" data-values="{{ json_encode($tren) }}" role="img" aria-label="Jumlah pengamat unik per bulan"></canvas>
+            <canvas id="sot-tren" data-values="{{ json_encode($tren) }}" role="img" aria-label="Tren pengamat dan realisasi perusahaan per bulan"></canvas>
         </div>
-        <ul class="sr-only">
-            @foreach ($tren as $angka)
-                <li>Bulan {{ $loop->iteration }} · {{ $angka ?? 'Belum ada data' }}</li>
-            @endforeach
-        </ul>
-        <p class="mt-3">Grafik menunjukkan jumlah pengamat. Persentase realisasi memerlukan target yang belum tersedia di file ekspor.</p>
+        <p class="mt-3">Persentase memakai nama pengamat unik dan target perusahaan. Bulan tanpa target tidak memiliki persentase.</p>
+        <details class="mt-4">
+            <summary class="cursor-pointer font-semibold text-blue-700">Lihat angka bulanan</summary>
+            <table class="mt-2 w-full text-right text-xs">
+                <thead><tr><th class="text-left">Bulan</th><th>Aktual</th><th>Target</th><th>Realisasi</th></tr></thead>
+                <tbody>
+                    @foreach ($tren as $row)
+                        <tr class="border-t border-slate-100">
+                            <td class="py-2 text-left">{{ explode(' ', 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des')[$loop->index] }}</td>
+                            <td>{{ $row ? $n($row->aktual) : '–' }}</td>
+                            <td>{{ $row?->target_perusahaan ? $n($row->target_perusahaan) : '–' }}</td>
+                            <td>{{ $pct($row?->aktual, $row?->target_perusahaan) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </details>
     </section>
     <footer class="border-t border-slate-200 py-4 text-center text-xs">Unit of OHS PT. Semen Tonasa</footer>
 </div>

@@ -43,48 +43,114 @@ const defaults = {
         : { duration: 350 },
 };
 
-const count = { beginAtZero: true, grace: "5%", ticks: { precision: 0 } };
+const target = JSON.parse(canvas.dataset.target);
 const short = (name) => name.replace(/^Dept\. of /i, "");
-function draw() {
-    Chart.getChart(canvas)?.destroy();
-    const mobile = small.matches;
-    canvas.parentElement.style.height = mobile
-        ? Math.max(175, names.length * 38 + 55) + "px"
-        : "340px";
-    const category = {
-        grid: { display: false },
-        ticks: { autoSkip: false, font: { size: 10 }, maxRotation: 28 },
-    };
-    new Chart(canvas, {
-        type: "bar",
-        data: {
-            labels: names
-                .map(short)
-                .map((n) => (n.length > 18 ? n.slice(0, 17) + "…" : n)),
-            datasets: [
-                {
-                    label: "Pengamat unik",
-                    data: Object.values(bars),
-                    backgroundColor: "#2563eb",
-                    borderRadius: 6,
-                    maxBarThickness: 24,
-                },
-            ],
+const format = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+
+function grafik(el, labels, actual, goals, mobile = false, global = true) {
+    Chart.getChart(el)?.destroy();
+    const tahunan = el.id === "sot-tren";
+    const axis = mobile ? "x" : "y";
+    const category = mobile ? "y" : "x";
+    const ratio = goals.map((n, i) => (n ? (100 * actual[i]) / n : null));
+    const bar = { borderRadius: 5, maxBarThickness: 24, order: 2 };
+    const datasets = [
+        { ...bar, label: "Aktual", data: actual, backgroundColor: "#2563eb" },
+    ];
+    const scales = {
+        [category]: {
+            grid: { display: false },
+            ticks: {
+                font: { size: 10 },
+                autoSkip: tahunan || labels.length > 20,
+                maxRotation: 28,
+            },
         },
+        [axis]: {
+            beginAtZero: true,
+            grace: "5%",
+            ticks: { precision: 0 },
+            grid: { color: "#e9eff6" },
+        },
+    };
+    if (global) {
+        const key = axis + "Persen";
+        scales[key] = {
+            type: "linear",
+            position: mobile ? "top" : "right",
+            beginAtZero: true,
+            suggestedMax: 110,
+            grid: { display: false },
+            ticks: {
+                callback: (v) => format.format(v) + "%",
+                maxTicksLimit: mobile ? 3 : 8,
+            },
+        };
+        const line = {
+            type: "line",
+            [axis + "AxisID"]: key,
+            borderWidth: 2,
+            spanGaps: false,
+        };
+        datasets.unshift({
+            ...bar,
+            label: "Target",
+            data: goals,
+            backgroundColor: "#cbd5e1",
+        });
+        datasets.push(
+            {
+                ...line,
+                label: "Realisasi",
+                data: ratio,
+                showLine: tahunan,
+                pointRadius: 4,
+                borderColor: "#d97706",
+                backgroundColor: "#d97706",
+            },
+            {
+                ...line,
+                label: "Minimum 85%",
+                data: labels.map(() => 85),
+                pointRadius: 0,
+                borderDash: [6, 6],
+                borderColor: "#dc2626",
+                backgroundColor: "#dc2626",
+            },
+        );
+    }
+    new Chart(el, {
+        type: "bar",
+        data: { labels, datasets },
         options: {
             ...defaults,
-            indexAxis: mobile ? "y" : "x",
-            scales: mobile
-                ? { x: count, y: category }
-                : { x: category, y: count },
+            indexAxis: category,
+            interaction: { mode: "index", intersect: false, axis: category },
+            scales,
             plugins: {
-                legend: { display: false },
+                legend: {
+                    display: tahunan,
+                    labels: { boxWidth: 10, font: { size: 11 } },
+                },
                 tooltip: {
-                    callbacks: { title: (items) => names[items[0].dataIndex] },
+                    filter: (item) => item.dataset.label !== "Minimum 85%",
+                    callbacks: {
+                        title: (items) =>
+                            !items.length
+                                ? ""
+                                : tahunan
+                                  ? items[0].label
+                                  : names[items[0].dataIndex],
+                        label: ({ dataset, raw }) =>
+                            dataset.label +
+                            " · " +
+                            format.format(raw) +
+                            (dataset.type === "line" ? "%" : " orang"),
+                    },
                 },
             },
             onClick: (_, elements) => {
-                if (!elements.length) return;
+                if (tahunan || !elements.length) return;
                 const btn = document.querySelector(
                     '[data-open="dept-' + elements[0].index + '"]',
                 );
@@ -99,29 +165,32 @@ function draw() {
     });
 }
 
+function draw() {
+    const mobile = small.matches;
+    canvas.parentElement.style.height = mobile
+        ? Math.max(180, names.length * 42 + 65) + "px"
+        : "340px";
+    const length = mobile ? 13 : 18;
+    grafik(
+        canvas,
+        names
+            .map(short)
+            .map((n) => (n.length > length ? n.slice(0, length - 1) + "…" : n)),
+        Object.values(bars),
+        names.map((n) => (Object.hasOwn(target, n) ? target[n] : null)),
+        mobile,
+        canvas.dataset.global === "1",
+    );
+}
+
 small.addEventListener("change", draw);
 draw();
 
 const trend = document.getElementById("sot-tren");
-new Chart(trend, {
-    type: "line",
-    data: {
-        labels: "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split(" "),
-        datasets: [
-            {
-                label: "Pengamat unik",
-                data: JSON.parse(trend.dataset.values),
-                spanGaps: false,
-                pointRadius: 4,
-                borderWidth: 2.5,
-                borderColor: "#2563eb",
-                backgroundColor: "#2563eb",
-            },
-        ],
-    },
-    options: {
-        ...defaults,
-        plugins: { legend: { display: false } },
-        scales: { y: { ticks: { precision: 0 } } },
-    },
-});
+const months = JSON.parse(trend.dataset.values);
+grafik(
+    trend,
+    "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split(" "),
+    months.map((m) => m?.aktual ?? null),
+    months.map((m) => m?.target_perusahaan ?? null),
+);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Karyawan;
+use App\TargetSot;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,15 +13,18 @@ class SotController extends Controller
 {
     public function __invoke(Request $request): View
     {
-        $bulan = DB::table('sot_bulanan')->orderByDesc('periode')->pluck('aktual', 'periode');
+        $ringkasan = DB::table('sot_bulanan')->orderByDesc('periode')->get(['periode', 'aktual', 'target_perusahaan'])->keyBy('periode');
+        $bulan = $ringkasan->pluck('aktual', 'periode');
         if ($bulan->isEmpty()) {
             return view('sot.index', compact('bulan'));
         }
         $periodeSot = $this->pilihan($request, 'periode', $bulan->all()) ?: $bulan->keys()->first();
         $tahun = substr($periodeSot, 0, 4);
         $period = Carbon::parse($periodeSot.'-01')->locale('id')->translatedFormat('F Y');
-        $rincian = DB::table('sot_bulanan')->where('periode', $periodeSot)->value('rincian');
-        $data = json_decode($rincian, true, flags: JSON_THROW_ON_ERROR);
+        $rowSot = DB::table('sot_bulanan')->where('periode', $periodeSot)->firstOrFail(['rincian', 'target_departemen']);
+        $data = json_decode($rowSot->rincian, true, flags: JSON_THROW_ON_ERROR);
+        $target = json_decode($rowSot->target_departemen ?? '[]', true, flags: JSON_THROW_ON_ERROR);
+        $data['']['departemen'] = TargetSot::daftar($data['']['departemen'], $target);
         ksort($data, SORT_NATURAL | SORT_FLAG_CASE);
         $loc = $this->pilihan($request, 'lokasi', $data);
         $scope = $data[$loc];
@@ -46,10 +50,21 @@ class SotController extends Controller
                 'workgroup' => array_map('strval', array_keys($row['workgroup'])),
             ];
         }
-        $tren = array_map(fn (int $i) => $bulan->get(sprintf('%s-%02d', $tahun, $i)), range(1, 12));
+        $tren = array_map(fn (int $i) => $ringkasan->get(sprintf('%s-%02d', $tahun, $i)), range(1, 12));
+        if ($loc !== '') {
+            $target = [];
+        }
+        $sasaran = $loc !== '' ? null : ($dept === '' ? $ringkasan[$periodeSot]->target_perusahaan : ($target[$dept] ?? null));
+        $status = DB::table('temuan_sot')->where('periode', $periodeSot)
+            ->when($loc !== '', fn ($q) => $q->where('lokasi', $loc))
+            ->when($wg !== '', fn ($q) => $q->where('workgroup', $wg))
+            ->selectRaw('workgroup, COUNT(*) AS jumlah, SUM(selesai) AS selesai, MAX(diubah_utc) AS terakhir')
+            ->groupBy('workgroup')->get()->keyBy('workgroup');
+        $selesai = (int) $status->sum('jumlah') === $unsafe ? (int) $status->sum('selesai') : null;
+        $terakhir = $status->max('terakhir');
 
         return view('sot.index', compact('bulan', 'periodeSot', 'tahun', 'period', 'tren', 'loc', 'dept', 'wg',
-            'filter', 'bars', 'list', 'dokumen', 'observers', 'safe', 'unsafe', 'jumlahKaryawan'));
+            'target', 'sasaran', 'status', 'selesai', 'terakhir', 'filter', 'bars', 'list', 'dokumen', 'observers', 'safe', 'unsafe', 'jumlahKaryawan'));
     }
 
     private function pilihan(Request $request, string $key, array $options): string

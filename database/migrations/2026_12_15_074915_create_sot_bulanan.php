@@ -15,6 +15,8 @@ return new class extends Migration
             $table->unsignedInteger('tidak_aman');
             $table->json('rincian');
             $table->unsignedInteger('versi');
+            $table->json('target_departemen')->nullable();
+            $table->unsignedInteger('target_perusahaan')->nullable();
             $table->foreignId('diimpor_oleh')->nullable()->constrained('users', 'id_user')->nullOnDelete();
             $table->timestamp('diimpor_pada');
             $table->boolean('terkunci')->default(false);

@@ -15,6 +15,7 @@ final class Aktivitas
     ];
 
     public const AKSI = [
+        'target' => 'Target pengamat', 'tindak' => 'Tindak lanjut',
         'kunci' => 'Periode dikunci', 'buka' => 'Periode dibuka kembali',
         'gagal' => 'Percobaan login gagal', 'cabut' => 'Sesi dicabut',
         'reset_email' => 'Reset password via email',
@@ -117,6 +118,17 @@ final class Aktivitas
     public static function kpi(string $periode, int $versi, bool $terbit = false): void
     {
         self::catat('kpi', $terbit ? 'terbit' : 'draf', $periode, "KPI bulanan · Versi $versi");
+    }
+
+    public static function targetSot(string $periode, int $jumlah, ?int $perusahaan): void
+    {
+        self::catat('sot', 'target', $periode, "$jumlah target departemen · Target perusahaan ".($perusahaan ?? 'belum diisi'));
+    }
+
+    public static function tindakSot(string $periode, int $versi, array $baris, bool $selesai): void
+    {
+        $status = $selesai ? 'Sudah ditindaklanjuti' : 'Belum ditindaklanjuti';
+        self::catat('sot', 'tindak', $periode, "$status · Versi $versi · Baris Excel ".implode(', ', $baris));
     }
 
     public static function impor(string $modul, string $periode, int $versi, int $jumlah): void

@@ -20,7 +20,7 @@ class PembacaSot extends PembacaExcel
 
     public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
     {
-        return isset(self::KOLOM[$columnAddress]) && $row <= 10001;
+        return (isset(self::KOLOM[$columnAddress]) || $columnAddress === 'Q') && $row <= 10001;
     }
 
     public function baca(UploadedFile $file, string $periode): array
@@ -63,7 +63,8 @@ class PembacaSot extends PembacaExcel
             }
         }
 
-        $data = $errors = $nomor = [];
+        $adaBahaya = strcasecmp(Str::squish((string) $sheet->getCell('Q1')->getValue()), 'Danger Description') === 0;
+        $temuan = $data = $errors = $nomor = [];
         $last = $sheet->getHighestDataRow();
         $calendar = $sheet->getParent()->getExcelCalendar();
         for ($i = 2; $i <= $last; $i++) {
@@ -89,6 +90,13 @@ class PembacaSot extends PembacaExcel
                 }
                 $nomor[$row['A']] = $i;
                 $this->catat($data, $row);
+                if (Str::lower($row['P']) === 'tidak aman') {
+                    $bahaya = $adaBahaya ? $sheet->getCell('Q'.$i) : null;
+                    if ($bahaya?->isFormula() || mb_strlen((string) $bahaya?->getValue()) > 2000) {
+                        $this->gagal('Kolom Q harus berupa teks maksimal 2.000 karakter.');
+                    }
+                    $temuan[] = $this->temuan($row, $i, Str::squish((string) $bahaya?->getValue()));
+                }
             } catch (ValidationException $e) {
                 $errors[] = "Baris $i · ".$e->errors()['file'][0];
                 if (count($errors) >= 12) {
@@ -103,7 +111,23 @@ class PembacaSot extends PembacaExcel
             $this->gagal('Tidak ada temuan di sheet ini.');
         }
 
-        return array_map($this->ringkas(...), $data);
+        $hasil = array_map($this->ringkas(...), $data);
+        $hasil['']['temuan'] = $temuan;
+
+        return $hasil;
+    }
+
+    private function temuan(array $row, int $baris, string $bahaya): array
+    {
+        // Baris hanya petunjuk pencarian di Excel. Nama tidak disimpan sebagai kolom.
+        $identitas = [$row['B'], $row['D'], Str::lower($row['F']), $row['L'], $row['M'], $row['N'], $row['O'], $bahaya];
+
+        return [
+            'sidik' => hash('sha256', json_encode($identitas, JSON_THROW_ON_ERROR)),
+            'baris' => $baris, 'tanggal' => $row['D'], 'dokumen' => $row['B'],
+            'departemen' => $row['L'] === '-' ? 'Departemen belum terdata' : $row['L'],
+            'workgroup' => $row['M'], 'lokasi' => $row['N'], 'bahaya' => $bahaya === '' ? null : $bahaya,
+        ];
     }
 
     private function validasi(array $row, string $periode): void

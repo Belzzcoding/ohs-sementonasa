@@ -12,6 +12,7 @@ use App\Http\Controllers\KelolaDokumenController;
 use App\Http\Controllers\KelolaKaryawanController;
 use App\Http\Controllers\KelolaKpiController;
 use App\Http\Controllers\KelolaSotController;
+use App\Http\Controllers\PengelolaanSotController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PeriodeController;
 use App\Http\Controllers\SotController;
@@ -96,6 +97,15 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
                 Route::post('/periksa', 'periksa')->middleware('throttle:10,1')->name('periksa');
                 Route::post('/simpan', 'simpan')->name('simpan');
                 Route::post('/batal', 'batal')->name('batal');
+            });
+
+        Route::prefix('sot/{periode}')->name('sot.')->controller(PengelolaanSotController::class)
+            ->where(['periode' => '20[0-9]{2}-(0[1-9]|1[0-2])'])
+            ->middleware(['can:sot.import', 'can:data.update'])->group(function () {
+                Route::get('/target', 'target')->name('target');
+                Route::put('/target', 'simpanTarget')->name('target.simpan');
+                Route::get('/temuan', 'temuan')->name('temuan');
+                Route::patch('/temuan', 'simpanStatus')->name('temuan.simpan');
             });
 
         // Karyawan
