@@ -7,7 +7,8 @@
     $field = 'w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-right text-sm tabular-nums focus:outline-2 focus:outline-blue-500';
     $fmt = fn ($n) => $n === null ? '–' : number_format($n, 1, ',', '.').'%';
     $live = $kpi->publikasi['total'] ?? null;
-    $value = fn ($key) => is_scalar($old = old($key, $input[$key] ?? '')) ? $old : '';
+    $terkunci = (bool) $kpi->terkunci;
+    $value = fn ($key) => is_scalar($old = $terkunci ? ($input[$key] ?? '') : old($key, $input[$key] ?? '')) ? $old : '';
     $versi = old('versi', $kpi->versi ?? 0);
     $ready = $kpi->draf && $hasil['total'] !== null && !$errors->any();
 @endphp
@@ -21,7 +22,7 @@
 @endif
 
 <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-    <form id="kpi-form" method="POST" action="{{ route('kelola.kpi.simpan', $periode) }}"
+    <form id="{{ $terkunci ? 'kpi-baca' : 'kpi-form' }}" method="POST" action="{{ route('kelola.kpi.simpan', $periode) }}"
         data-preview="{{ route('kelola.kpi.hitung') }}" class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         @csrf
         @method('PUT')
@@ -29,7 +30,7 @@
 
         <header class="border-b border-slate-200 p-5">
             <h2 class="text-lg font-semibold">Realisasi dan target</h2>
-            <p class="mt-1 text-sm text-slate-500">Isi angka bulan {{ $judul }}. Kosongkan nilai yang belum tersedia.</p>
+            <p class="mt-1 text-sm text-slate-500">@if ($terkunci) Periode terkunci. Data hanya bisa dibaca. @else Isi angka bulan {{ $judul }}. Kosongkan nilai yang belum tersedia. @endif</p>
         </header>
         <div class="hidden grid-cols-[minmax(0,1fr)_7rem_7rem_5rem] gap-4 bg-slate-50 px-5 py-3 text-right text-xs font-semibold text-slate-600 md:grid">
             <span class="text-left">Indikator dan bobot</span><span>Realisasi</span><span>Target</span><span>Skor</span>
@@ -49,13 +50,13 @@
                     </div>
                     <label class="min-w-0">
                         <span class="mb-1 block text-xs text-slate-500 md:sr-only">Realisasi <span class="sr-only">{{ $name }}</span></span>
-                        <input name="{{ $key }}" inputmode="{{ $rate ? 'decimal' : 'numeric' }}" class="{{ $field }}"
+                        <input name="{{ $key }}" inputmode="{{ $rate ? 'decimal' : 'numeric' }}" class="{{ $field }} disabled:bg-slate-50" @disabled($terkunci)
                             value="{{ $value($key) }}" placeholder="{{ $rate ? '0,00' : '–' }}" autocomplete="off">
                     </label>
                     @if ($fixed === null)
                         <label class="min-w-0">
                             <span class="mb-1 block text-xs text-slate-500 md:sr-only">Target <span class="sr-only">{{ $name }}</span></span>
-                            <input name="target_{{ $key }}" inputmode="numeric" class="{{ $field }}"
+                            <input name="target_{{ $key }}" inputmode="numeric" class="{{ $field }} disabled:bg-slate-50" @disabled($terkunci)
                                 value="{{ $value('target_'.$key) }}" placeholder="Orang" autocomplete="off">
                         </label>
                     @else
@@ -95,30 +96,36 @@
             </a>
         @endif
         <div class="grid gap-2">
-            @can($kpi->exists ? 'data.update' : 'data.create')
-                <button id="kpi-save" form="kpi-form" class="ohs-btn {{ $ready && auth()->user()->can('kpi.publish') ? '' : 'ohs-primary' }}"
-                        @disabled($errors->has('versi'))>Simpan draf</button>
-            @endcan
-            @can('kpi.publish')
-                <button type="button" id="kpi-publish" data-open="kpi-confirm" class="ohs-btn ohs-primary" @disabled(!$ready)>
-                    Terbitkan ke Dashboard
-                </button>
-            @endcan
+            @if ($terkunci)
+                <a href="{{ route('kelola.periode.index', compact('periode')) }}" class="ohs-btn">Manajemen Periode</a>
+            @else
+                @can($kpi->exists ? 'data.update' : 'data.create')
+                    <button id="kpi-save" form="kpi-form" class="ohs-btn {{ $ready && auth()->user()->can('kpi.publish') ? '' : 'ohs-primary' }}"
+                            @disabled($errors->has('versi'))>Simpan draf</button>
+                @endcan
+                @can('kpi.publish')
+                    <button type="button" id="kpi-publish" data-open="kpi-confirm" class="ohs-btn ohs-primary" @disabled(!$ready)>
+                        Terbitkan ke Dashboard
+                    </button>
+                @endcan
+            @endif
             <a href="{{ $back }}" class="ohs-btn">Kembali ke daftar</a>
         </div>
         <p class="mt-4 text-xs leading-5 text-slate-500">
-            @can('kpi.publish')
+            @if ($terkunci)
+                Hubungi Admin atau Super Admin untuk membuka kembali periode ini.
+            @elseif (auth()->user()->can('kpi.publish'))
                 Simpan draf lengkap sebelum menerbitkan. Skor yang sudah terbit tetap tampil selama revisi.
             @else
                 Draf perlu diterbitkan oleh Admin atau Super Admin agar tampil di Dashboard.
-            @endcan
+            @endif
         </p>
     </aside>
 </div>
 @endsection
 
 @push('dialogs')
-@can('kpi.publish')
+@if (!$terkunci && auth()->user()->can('kpi.publish'))
     <dialog id="kpi-confirm" aria-labelledby="kpi-title" class="m-auto w-96 max-w-[92vw] rounded-2xl p-6 backdrop:bg-slate-950/40">
         <h2 id="kpi-title" class="text-lg font-semibold">Terbitkan KPI {{ $judul }}?</h2>
         <p class="mt-2 text-sm text-slate-600">Skor {{ $fmt($hasil['total']) }} akan terlihat oleh semua pengguna Dashboard.
@@ -132,5 +139,5 @@
             <button class="ohs-btn ohs-primary" @disabled(!$ready)>Terbitkan</button>
         </form>
     </dialog>
-@endcan
+@endif
 @endpush

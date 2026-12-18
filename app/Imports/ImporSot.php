@@ -21,7 +21,11 @@ class ImporSot
     public function siapkan(string $periode, array $rincian): array
     {
         $lama = DB::table('sot_bulanan')->where('periode', $periode)
-            ->first(['versi', 'aktual', 'aman', 'tidak_aman']);
+            ->first(['versi', 'aktual', 'aman', 'tidak_aman', 'terkunci']);
+        if ($lama?->terkunci) {
+            $this->gagal('Periode SOT terkunci. Pilih bulan lain atau hubungi Admin.');
+        }
+
         if ($lama) {
             Gate::authorize('sot.replace');
         }
@@ -70,8 +74,8 @@ class ImporSot
                 $table = DB::table('sot_bulanan');
                 if ($versi === 0) {
                     $table->insert(['periode' => $periode] + $data);
-                } elseif (! $table->where(compact('periode', 'versi'))->update($data)) {
-                    $this->gagal('Rekap bulan ini sudah berubah. Periksa ulang file.');
+                } elseif (! $table->where(compact('periode', 'versi'))->where('terkunci', false)->update($data)) {
+                    $this->gagal('Periode terkunci atau rekap sudah berubah. Buat pratinjau baru setelah periode terbuka.');
                 }
 
                 Aktivitas::impor('sot', $periode, $versi + 1, $data['aman'] + $data['tidak_aman']);

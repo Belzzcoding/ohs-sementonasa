@@ -13,6 +13,7 @@ use App\Http\Controllers\KelolaKaryawanController;
 use App\Http\Controllers\KelolaKpiController;
 use App\Http\Controllers\KelolaSotController;
 use App\Http\Controllers\PenggunaController;
+use App\Http\Controllers\PeriodeController;
 use App\Http\Controllers\SotController;
 use App\Http\Middleware\CheckOhsSession;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +73,11 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
 
     // Kelola Data
     Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.view')->group(function () {
+        Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');
+        Route::patch('/periode/{modul}/{periode}', [PeriodeController::class, 'ubah'])
+            ->where('periode', '[1-9][0-9]{3}-(0[1-9]|1[0-2])')
+            ->middleware('can:periode.manage')->name('periode.ubah');
+
         // KPI
         Route::prefix('kpi')->name('kpi.')->controller(KelolaKpiController::class)
             ->where(['periode' => '[1-9][0-9]{3}-(0[1-9]|1[0-2])'])->group(function () {

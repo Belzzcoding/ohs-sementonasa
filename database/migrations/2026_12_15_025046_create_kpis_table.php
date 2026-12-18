@@ -17,6 +17,7 @@ return new class extends Migration
             $table->foreignId('diubah_oleh')->nullable()->constrained('users', 'id_user')->nullOnDelete();
             $table->foreignId('diterbitkan_oleh')->nullable()->constrained('users', 'id_user')->nullOnDelete();
             $table->timestamp('terbit_at')->nullable();
+            $table->boolean('terkunci')->default(false);
             $table->timestamps();
         });
     }

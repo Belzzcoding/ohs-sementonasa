@@ -22,6 +22,10 @@ class ImporKaryawan
     public function siapkan(string $periode, array $rows): array
     {
         $lama = DB::table('impor_karyawan')->where('periode', $periode)->first();
+        if ($lama?->terkunci) {
+            $this->gagal('Periode Karyawan terkunci. Pilih bulan lain atau hubungi Admin.');
+        }
+
         $versi = $lama->versi ?? 0;
         if ($versi) {
             Gate::authorize('karyawan.replace');
@@ -70,8 +74,8 @@ class ImporKaryawan
                 if ($versi === 0) {
                     $impor->insert(['periode' => $periode] + $meta);
                 } else {
-                    if (! $impor->where('versi', $versi)->update($meta)) {
-                        $this->gagal('Data periode ini sudah berubah. Buat pratinjau baru.');
+                    if (! $impor->where('versi', $versi)->where('terkunci', false)->update($meta)) {
+                        $this->gagal('Periode terkunci atau data sudah berubah. Buat pratinjau baru setelah periode terbuka.');
                     }
                     Karyawan::where('periode', $periode)->delete();
                 }

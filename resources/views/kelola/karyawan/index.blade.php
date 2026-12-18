@@ -60,7 +60,7 @@
                         <p class="my-2">Seluruh {{ $angka($preview['lama']) }} baris lama akan diganti. Baris yang tidak ada di file baru akan hilang dari bulan ini.</p>
                         <label class="flex items-start gap-2">
                             <input type="checkbox" name="ganti" value="1" class="mt-1" required>
-                            Saya menyetujui penggantian ini.
+                            Saya setuju mengganti data. Setelah disimpan, data lama bulan ini tidak dapat dipulihkan melalui aplikasi.
                         </label>
                     </div>
                 @endif
@@ -82,18 +82,7 @@
                 <p class="text-sm text-slate-500">Gunakan sheet ST untuk karyawan tetap dan kontrak PT Semen Tonasa.</p>
             </div>
         </div>
-        <form class="mt-5 grid items-end gap-4 md:grid-cols-[13rem_minmax(0,1fr)_auto]" method="POST"
-            enctype="multipart/form-data" action="{{ route('kelola.karyawan.periksa') }}">
-            @csrf
-            <label class="min-w-0 text-sm font-medium">Periode data
-                <input class="{{ $input }}" type="month" name="periode" min="2000-01" max="2099-12"
-                    value="{{ is_string(old('periode')) ? old('periode') : now('Asia/Makassar')->format('Y-m') }}" required>
-            </label>
-            <label class="min-w-0 text-sm font-medium">File Excel (.xlsx)
-                <input class="{{ $input }} file:mr-3 file:font-medium file:text-blue-700" type="file" name="file" accept=".xlsx" required>
-            </label>
-            <button class="ohs-btn ohs-primary" type="submit"><i data-lucide="eye" class="size-4"></i>Periksa file</button>
-        </form>
+        <x-impor-bulanan modul="karyawan" :status="$periods->pluck('terkunci', 'periode')" />
         <details class="mt-4 text-sm leading-6 text-slate-600">
             <summary class="cursor-pointer font-medium text-blue-700">Ketentuan file · Maksimal 5 MB</summary>
             <p class="mt-2">B Pers.No. · E Personnel Number · F Position · J TXT_DEPT · R Date</p>
@@ -115,7 +104,7 @@
                     <label>Periode tersimpan
                         <select class="{{ $input }}" name="periode">
                             @foreach ($periods as $key => $row)
-                                <option value="{{ $key }}" @selected($period === $key)>{{ $bulan($key) }}</option>
+                                <option value="{{ $key }}" @selected($period === $key)>{{ $bulan($key) }}{{ $row->terkunci ? ' · Terkunci' : '' }}</option>
                             @endforeach
                         </select>
                     </label>

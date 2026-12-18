@@ -14,6 +14,7 @@ return new class extends Migration
             $table->unsignedInteger('jumlah');
             $table->foreignId('diimpor_oleh')->nullable()->constrained('users', 'id_user')->nullOnDelete();
             $table->timestamp('diimpor_pada');
+            $table->boolean('terkunci')->default(false);
         });
 
         Schema::create('karyawan', function (Blueprint $table) {

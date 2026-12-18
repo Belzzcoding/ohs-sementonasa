@@ -17,6 +17,7 @@ return new class extends Migration
             $table->unsignedInteger('versi');
             $table->foreignId('diimpor_oleh')->nullable()->constrained('users', 'id_user')->nullOnDelete();
             $table->timestamp('diimpor_pada');
+            $table->boolean('terkunci')->default(false);
         });
     }
 

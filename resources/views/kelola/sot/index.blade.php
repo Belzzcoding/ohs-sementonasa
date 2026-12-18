@@ -12,7 +12,6 @@
     $bulan = fn ($p) => \Carbon\Carbon::parse($p.'-01')->locale('id')->translatedFormat('F Y');
     $n = fn ($v) => number_format($v, 0, ',', '.');
     $panel = 'mt-5 min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs';
-    $input = 'mt-2 block w-full min-w-0 rounded-lg border border-slate-300 p-2.5 text-sm font-normal';
     $periode = old('periode', request('periode'));
 @endphp
 <x-breadcrumb :items="['Dashboard' => route('dashboard'), 'Kelola Data' => null, 'SOT' => null]" />
@@ -74,7 +73,7 @@
                         <p>Seluruh rekap lama untuk {{ $bulan($preview['periode']) }} ({{ $n($lama['aman'] + $lama['tidak_aman']) }} temuan) akan diganti.</p>
                         <label class="mt-3 flex items-start gap-2 font-medium">
                             <input type="checkbox" name="ganti" value="1" class="mt-1" required>
-                            Saya menyetujui penggantian ini.
+                            Saya setuju mengganti data. Setelah disimpan, data lama bulan ini tidak dapat dipulihkan melalui aplikasi.
                         </label>
                     </div>
                 @endif
@@ -95,18 +94,7 @@
                 <p class="text-sm text-slate-500">Gunakan satu file ekspor Visible Safety Leadership untuk satu bulan observasi.</p>
             </div>
         </div>
-        <form class="mt-5 grid items-end gap-4 md:grid-cols-[13rem_minmax(0,1fr)_auto]" method="POST"
-            enctype="multipart/form-data" action="{{ route('kelola.sot.periksa') }}">
-            @csrf
-            <label class="min-w-0 text-sm font-medium">Periode observasi
-                <input class="{{ $input }}" type="month" name="periode" min="2000-01" max="2099-12"
-                    value="{{ is_string($periode) ? $periode : now('Asia/Makassar')->format('Y-m') }}" required>
-            </label>
-            <label class="min-w-0 text-sm font-medium">File Excel (.xlsx)
-                <input class="{{ $input }} file:mr-3 file:font-medium file:text-blue-700" type="file" name="file" accept=".xlsx" required>
-            </label>
-            <button class="ohs-btn ohs-primary" type="submit"><i data-lucide="eye" class="size-4"></i>Periksa file</button>
-        </form>
+        <x-impor-bulanan modul="sot" :status="$status" />
         <details class="mt-4 text-sm leading-6 text-slate-600">
             <summary class="cursor-pointer font-medium text-blue-700">Ketentuan file · Maksimal 5 MB</summary>
             <p class="mt-2">Satu sheet dengan header di baris pertama dan maksimal 10.000 baris. Pertahankan susunan kolom ekspor.</p>
@@ -134,7 +122,11 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($riwayat as $row)
                         <tr @class(['bg-blue-50/50' => $periode === $row->periode])>
-                            <td>{{ $bulan($row->periode) }}</td>
+                            <td>{{ $bulan($row->periode) }}
+                                @if ($status->get($row->periode))
+                                    <span class="block text-xs font-medium text-amber-800">Terkunci</span>
+                                @endif
+                            </td>
                             <td data-label="Pengamat">{{ $n($row->aktual) }}</td>
                             <td data-label="Aman">{{ $n($row->aman) }}</td>
                             <td data-label="Tidak aman" class="text-red-700">{{ $n($row->tidak_aman) }}</td>

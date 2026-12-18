@@ -5,7 +5,7 @@ $operator = [
     ...$viewer, 'karyawan.detail', 'kelola.view', 'data.create', 'data.update',
     'sot.import', 'karyawan.import',
 ];
-$admin = [...$operator, 'data.delete', 'data.restore', 'kpi.publish', 'aktivitas.view', 'karyawan.replace', 'sot.replace'];
+$admin = [...$operator, 'data.delete', 'data.restore', 'kpi.publish', 'periode.manage', 'aktivitas.view', 'karyawan.replace', 'sot.replace'];
 
 return [
     'Super Admin' => [...$admin, 'pengguna.manage'],

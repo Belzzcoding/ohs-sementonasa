@@ -15,7 +15,7 @@ class KelolaKaryawanController extends Controller
 {
     public function index(Request $request): View
     {
-        $periods = DB::table('impor_karyawan')->orderByDesc('periode')->get(['periode', 'jumlah'])->keyBy('periode');
+        $periods = DB::table('impor_karyawan')->orderByDesc('periode')->get(['periode', 'jumlah', 'terkunci'])->keyBy('periode');
         $preview = session('pratinjau_st');
         $period = $preview['periode'] ?? (string) $request->string('periode');
         if (! $preview && ! $periods->has($period)) {

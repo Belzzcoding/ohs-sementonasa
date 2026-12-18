@@ -120,6 +120,10 @@ class KelolaKpiController extends Controller
     {
         $kpi = Kpi::where('periode', $periode)->lockForUpdate()->firstOrFail();
 
+        if ($kpi->terkunci) {
+            throw ValidationException::withMessages(['versi' => 'Periode KPI terkunci. Perubahan tidak disimpan.']);
+        }
+
         if ($kpi->versi !== $versi) {
             throw ValidationException::withMessages([
                 'versi' => 'Data bulan ini sudah berubah. Muat ulang dan periksa versi terbaru.',

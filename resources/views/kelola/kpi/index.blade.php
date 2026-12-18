@@ -22,6 +22,7 @@
             </div>
         </div>
         <form class="flex flex-wrap items-center gap-2 text-sm" method="GET">
+            <a class="font-medium text-blue-700 hover:underline" href="{{ route('kelola.periode.index', ['periode' => sprintf('%04d-%02d', $year, $month)]) }}">Manajemen Periode</a>
             <label>Tahun
                 <input class="ml-1 w-24 rounded-lg border border-slate-300 px-3 py-2" type="number" name="tahun"
                     min="1000" max="9999" required value="{{ $year }}">
@@ -54,6 +55,9 @@
                         <span @class(['inline-flex rounded-full px-2.5 py-1 text-xs font-medium',
                             'bg-amber-50 text-amber-800' => $draft, 'bg-emerald-50 text-emerald-800' => $row && !$draft,
                             'bg-slate-100 text-slate-600' => !$row])>{{ $status }}</span>
+                        @if ($row?->terkunci)
+                            <span class="ml-1 text-xs font-semibold text-amber-800">Terkunci</span>
+                        @endif
                     </td>
                     <td data-label="Skor draf">
                         @if ($draft && $draft['total'] === null)
@@ -74,7 +78,7 @@
                     <td>
                         @can($row ? 'data.update' : 'data.create')
                             <a href="{{ route('kelola.kpi.edit', $periode) }}">
-                                {{ $draft ? 'Tinjau draf' : ($row ? 'Revisi' : 'Isi KPI') }}
+                                {{ $row?->terkunci ? 'Lihat' : ($draft ? 'Tinjau draf' : ($row ? 'Revisi' : 'Isi KPI')) }}
                                 <i data-lucide="chevron-right"></i>
                             </a>
                         @endcan

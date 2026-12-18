@@ -17,7 +17,11 @@ class KelolaSotController extends Controller
         $riwayat = DB::table('sot_bulanan')->orderByDesc('periode')
             ->paginate(12, ['periode', 'versi', 'aktual', 'aman', 'tidak_aman', 'diimpor_pada']);
 
-        return view('kelola.sot.index', ['riwayat' => $riwayat, 'preview' => session('pratinjau_sot')]);
+        $status = DB::table('sot_bulanan')->pluck('terkunci', 'periode');
+
+        return view('kelola.sot.index', [
+            'riwayat' => $riwayat, 'status' => $status, 'preview' => session('pratinjau_sot'),
+        ]);
     }
 
     public function periksa(ImporBulananRequest $request, PembacaSot $pembaca, ImporSot $impor): RedirectResponse

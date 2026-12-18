@@ -15,6 +15,7 @@ final class Aktivitas
     ];
 
     public const AKSI = [
+        'kunci' => 'Periode dikunci', 'buka' => 'Periode dibuka kembali',
         'gagal' => 'Percobaan login gagal', 'cabut' => 'Sesi dicabut',
         'reset_email' => 'Reset password via email',
         'password' => 'Ganti password', 'sesi_lain' => 'Keluar dari sesi lain',
@@ -106,6 +107,11 @@ final class Aktivitas
     private static function dokumen(Model $item, string $aksi): void
     {
         self::catat('dokumen', $aksi, 'Dokumen #'.$item->getKey(), 'Dokumen '.strtolower(self::AKSI[$aksi]));
+    }
+
+    public static function periode(string $modul, string $periode, string $aksi, string $alasan): void
+    {
+        self::catat($modul, $aksi, $periode, $alasan);
     }
 
     public static function kpi(string $periode, int $versi, bool $terbit = false): void

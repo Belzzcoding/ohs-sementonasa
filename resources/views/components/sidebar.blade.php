@@ -27,6 +27,10 @@
                             Data {{ $label }}
                         </a>
                     @endforeach
+                    <a href="{{ route('kelola.periode.index') }}" class="ohs-nav-link py-2.5!"
+                        @if(request()->routeIs('kelola.periode.*')) aria-current="page" @endif>
+                        Manajemen Periode
+                    </a>
                 </div>
             </details>
         @endcan
