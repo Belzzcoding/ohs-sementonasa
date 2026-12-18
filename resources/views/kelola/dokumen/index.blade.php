@@ -132,10 +132,15 @@
                                     </span>
 
                                     <div class="max-w-md">
-                                        <a href="{{ $row->url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600">
-                                            {{ $row->judul }}
-                                            <i data-lucide="external-link" class="size-3.5"></i>
-                                        </a>
+                                        @if ($row::tautanValid($row->url))
+                                            <a href="{{ $row->url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600">
+                                                {{ $row->judul }}
+                                                <i data-lucide="external-link" class="size-3.5"></i>
+                                            </a>
+                                        @else
+                                            <span class="font-semibold">{{ $row->judul }}</span>
+                                            <p class="text-xs text-amber-800">Perbarui tautan ke HTTPS.</p>
+                                        @endif
                                         <p class="mt-1 text-xs text-slate-500">
                                             {{ $row->deskripsi ?: '–' }}
                                         </p>
@@ -302,10 +307,10 @@
             </label>
 
             <label class="grid gap-2 text-sm font-medium">
-                Tautan dokumen
+                Link dokumen
                 <input type="url" name="url" class="{{ $input }}" value="{{ old('url', $item->url) }}" placeholder="https://..." maxlength="2048" required>
                 <span class="text-xs font-normal text-slate-500">
-                    Pastikan dokumen dapat diakses oleh pengguna yang berwenang.
+                    Gunakan HTTPS dan periksa hak akses dokumen.
                 </span>
             </label>
 

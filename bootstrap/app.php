@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HeaderKeamanan;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->web(prepend: [HeaderKeamanan::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -20,8 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->render(function (
-            \PDOException $e,
-            \Illuminate\Http\Request $request
+            PDOException $e,
+            Request $request
         ) {
             if ($request->is('/', 'login', 'dashboard', 'logout')) {
                 return response(

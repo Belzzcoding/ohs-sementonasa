@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Dokumen;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DokumenRequest extends FormRequest
@@ -36,11 +37,7 @@ class DokumenRequest extends FormRequest
                 'max:500',
             ],
 
-            'url' => [
-                'required',
-                'url:http,https',
-                'max:2048',
-            ],
+            'url' => Dokumen::aturanUrl(),
 
             'ikon' => [
                 'required',
@@ -56,7 +53,6 @@ class DokumenRequest extends FormRequest
         return [
             'required' => 'Kolom :attribute wajib diisi.',
             'max' => 'Kolom :attribute maksimal :max karakter.',
-            'url.url' => 'Masukkan link HTTP atau HTTPS yang valid.',
             'ikon.regex' => 'Format nama ikon tidak valid.',
         ];
     }

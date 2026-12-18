@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\AturanPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,14 +26,12 @@ class PenggunaRequest extends FormRequest
             'jabatan' => ['nullable', 'string', 'max:100'],
             'active' => ['required', 'boolean'],
             'role' => ['required', 'string', Rule::in(array_keys(config('akses')))],
-            'password' => [
-                'bail', $account ? 'nullable' : 'required', 'string', 'min:8', 'confirmed',
-                function ($attribute, $value, $fail) {
-                    if (strlen($value) > 72) {
-                        $fail('Password maksimal 72 byte.');
-                    }
-                },
-            ],
+            'password' => $account?->is($this->user())
+                ? ['prohibited']
+                : ['bail', $account ? 'nullable' : 'required', ...AturanPassword::baru(), 'confirmed'],
+            'current_password' => $account && $this->filled('password')
+                ? AturanPassword::saatIni()
+                : ['nullable'],
             'permissions' => ['prohibited'],
             'roles' => ['prohibited'],
         ];
@@ -46,7 +45,10 @@ class PenggunaRequest extends FormRequest
             'email.email' => 'Format email tidak valid.',
             'username.regex' => 'Gunakan maksimal 100 karakter berupa huruf, angka, titik, garis bawah, @, atau tanda hubung.',
             'role.in' => 'Pilih salah satu dari empat role yang tersedia.',
-            'password.min' => 'Password minimal 8 karakter.',
+            'password.prohibited' => 'Gunakan Keamanan akun untuk mengganti password sendiri.',
+            'current_password.required' => 'Konfirmasi dengan password Super Admin saat ini.',
+            'current_password.current_password' => 'Password Super Admin tidak sesuai.',
+            'password.min' => 'Password minimal :min karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'prohibited' => 'Hak akses hanya ditentukan melalui satu role.',
         ];

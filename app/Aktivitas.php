@@ -15,6 +15,7 @@ final class Aktivitas
     ];
 
     public const AKSI = [
+        'password' => 'Ganti password', 'sesi_lain' => 'Keluar dari sesi lain',
         'masuk' => 'Masuk', 'keluar' => 'Keluar', 'tambah' => 'Ditambahkan',
         'ubah' => 'Diubah', 'arsip' => 'Diarsipkan', 'pulihkan' => 'Dipulihkan',
         'hapus' => 'Dihapus permanen', 'draf' => 'Draf disimpan', 'terbit' => 'Diterbitkan',
@@ -44,6 +45,12 @@ final class Aktivitas
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    public static function keamanan(User $user, bool $gantiPassword): void
+    {
+        self::catat('sesi', $gantiPassword ? 'password' : 'sesi_lain', 'Akun #'.$user->getKey(),
+            $gantiPassword ? 'Password diganti dan sesi lain dicabut' : 'Akses sesi lain dicabut', $user);
     }
 
     public static function pengguna(User $user, string $aksi, ?string $roleLama = null): void

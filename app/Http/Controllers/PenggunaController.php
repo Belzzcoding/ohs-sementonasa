@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -68,24 +69,18 @@ class PenggunaController extends Controller
             $user->fill($request->safe()->only(['nama_lengkap', 'email', 'username', 'jabatan']));
             $user->active = $active;
             if ($request->filled('password')) {
-                $user->password = $request->validated('password');
+                $user->password = Hash::make($request->validated('password'));
             }
             if ($user->exists && ($roleChanged || $user->isDirty('password') || ! $active)) {
                 $user->session_version++;
             }
             $user->save();
-
             if ($roleChanged) {
                 $user->syncRoles([$role]);
             }
 
             Aktivitas::pengguna($user, $baru ? 'tambah' : 'ubah', $roleLama);
         });
-
-        if ($account->is($request->user()) && $request->filled('password')) {
-            $request->session()->regenerate();
-            $request->session()->put('ohs_session_version', $account->refresh()->session_version);
-        }
 
         return to_route('pengguna.index')->with('status', $creating ? 'Akun ditambahkan.' : 'Perubahan disimpan.');
     }
@@ -128,7 +123,8 @@ class PenggunaController extends Controller
             $users = User::withTrashed()->whereKey(array_filter([$actorId, $account->getKey()]))
                 ->orderBy('id_user')->lockForUpdate()->get()->keyBy('id_user');
             $actor = $users->get($actorId);
-            abort_unless($actor?->active && ! $actor->trashed() && $actor->can('pengguna.manage'), 403);
+            abort_unless($actor?->active && ! $actor->trashed() && $actor->can('pengguna.manage')
+                && $actor->session_version === session('ohs_session_version'), 403);
 
             $target = $account->exists ? $users->get($account->getKey()) : $account;
             abort_unless($target && $target->trashed() === $account->trashed(), 409);

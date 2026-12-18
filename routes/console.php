@@ -1,10 +1,12 @@
 <?php
 
+use App\AturanPassword;
 use App\Models\Dokumen;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
@@ -17,22 +19,17 @@ Artisan::command('ohs:user', function () {
         'nama_lengkap' => trim($this->ask('Nama lengkap') ?? ''),
         'email' => trim($this->ask('Email') ?? ''),
         'username' => strtolower(trim($this->ask('Username') ?? '')),
-        'password' => $this->secret('Password'),
+        'password' => $this->secret('Password (minimal '.AturanPassword::MIN.' karakter)'),
     ];
 
     $valid = validator($data, [
         'nama_lengkap' => 'required|string|max:255',
         'email' => 'required|email|max:255|unique:users,email',
         'username' => ['required', 'regex:/^[a-z0-9._@-]{1,100}$/D', 'unique:users,username'],
-        'password' => ['required', 'string', 'min:8'],
+        'password' => ['bail', 'required', ...AturanPassword::baru()],
     ])->validate();
 
-    if (strlen($valid['password']) > 72) {
-        $this->error('Batas password bcrypt adalah 72 byte.');
-
-        return 1;
-    }
-
+    $valid['password'] = Hash::make($valid['password']);
     DB::transaction(fn () => User::create($valid)->assignRole('Viewer'));
     $this->info('Akun OHS berhasil dibuat.');
 });
@@ -124,7 +121,6 @@ Artisan::command('dokumen:impor {file}', function () {
     $this->info('39 dokumen dalam 9 grup berhasil diimpor.');
 });
 
-
 Artisan::command('dokumen:migrasi', function () {
 
     $disk = Storage::disk('local');
@@ -171,7 +167,7 @@ Artisan::command('dokumen:migrasi', function () {
                 'grup' => ['required', 'string', 'max:100'],
                 'judul' => ['required', 'string', 'max:150'],
                 'deskripsi' => ['nullable', 'string', 'max:500'],
-                'url' => ['required', 'url:http,https', 'max:2048'],
+                'url' => Dokumen::aturanUrl(),
                 'ikon' => [
                     'required',
                     'string',

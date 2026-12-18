@@ -87,7 +87,10 @@
         </dl>
 
         {{-- Tombol tutup --}}
-        <form method="dialog" class="mt-6 flex justify-end">
+        <form method="dialog" class="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <a href="{{ route('akun.keamanan') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline">
+                <i data-lucide="shield-check" class="size-4"></i>Keamanan akun
+            </a>
             <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700">
                 Tutup
             </button>

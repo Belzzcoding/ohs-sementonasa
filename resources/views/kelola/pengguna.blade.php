@@ -47,7 +47,7 @@
                 </select>
             </label>
             <div class="flex gap-2">
-                <button type="submit" class="ohs-btn">Cari</button>
+                <button type="submit" class="ohs-btn">Terapkan</button>
                 <a class="ohs-btn" href="{{ route('pengguna.index') }}">Reset</a>
             </div>
         </form>
@@ -148,10 +148,10 @@
                     @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
                 </ul>
             @endif
-            <label>Nama lengkap<input name="nama_lengkap" required maxlength="255" value="{{ old('nama_lengkap', $account->nama_lengkap) }}" autocomplete="off"></label>
-            <label>Username<input name="username" required maxlength="100" value="{{ old('username', $account->username) }}" autocomplete="off"></label>
-            <label>Email<input name="email" type="email" required maxlength="255" value="{{ old('email', $account->email) }}" autocomplete="off"></label>
-            <label>Jabatan (opsional)<input name="jabatan" maxlength="100" value="{{ old('jabatan', $account->jabatan) }}" autocomplete="off"></label>
+            <label>Nama lengkap<input name="nama_lengkap" required maxlength="255" value="{{ old('nama_lengkap', $account->nama_lengkap) }}"></label>
+            <label>Username<input name="username" required maxlength="100" value="{{ old('username', $account->username) }}"></label>
+            <label>Email<input name="email" type="email" required maxlength="255" value="{{ old('email', $account->email) }}"></label>
+            <label>Jabatan (opsional)<input name="jabatan" maxlength="100" value="{{ old('jabatan', $account->jabatan) }}"></label>
             <div class="grid grid-cols-2 gap-3">
                 <label>Role
                     <select name="role" @disabled($own)>
@@ -172,17 +172,30 @@
             <p class="text-xs leading-5 text-slate-600">
                 {{ $own ? 'Role dan status akun sendiri hanya dapat diubah oleh Super Admin lain.' : 'Hak akses mengikuti role yang dipilih. Jabatan hanya untuk informasi profil.' }}
             </p>
-            <div class="grid gap-3 border-t border-slate-200 pt-4">
-                <label>{{ $account->exists ? 'Password baru (opsional)' : 'Password' }}
-                    <input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" @required(! $account->exists)>
-                </label>
-                <label>Konfirmasi password
-                    <input name="password_confirmation" type="password" autocomplete="new-password" @required(! $account->exists)>
-                </label>
-                <p class="text-xs text-slate-600">Minimal 8 karakter.
-                    @if($account->exists) Kosongkan keduanya jika tidak ingin mengganti password. @endif
-                </p>
-            </div>
+            @if ($own)
+                <a href="{{ route('akun.keamanan') }}" class="ohs-btn">Ganti password di Keamanan akun</a>
+            @else
+                <div class="grid gap-3 border-t border-slate-200 pt-4">
+                    <label>{{ $account->exists ? 'Password baru (opsional)' : 'Password' }}
+                        <input name="password" type="password" minlength="{{ \App\AturanPassword::MIN }}" maxlength="72"
+                            autocomplete="new-password" @required(! $account->exists)>
+                    </label>
+                    <label>Konfirmasi password
+                        <input name="password_confirmation" type="password" autocomplete="new-password" maxlength="72" @required(! $account->exists)>
+                    </label>
+                    <p class="text-xs text-slate-600">
+                        Minimal {{ \App\AturanPassword::MIN }} karakter, maksimal {{ \App\AturanPassword::MAX_BYTE }} byte.
+                    </p>
+                    @if ($account->exists)
+                        <label>Password Super Admin saat ini
+                            <input name="current_password" type="password" autocomplete="current-password" maxlength="256">
+                        </label>
+                        <p class="text-xs leading-5 text-slate-600">
+                            Isi ketiga kolom hanya untuk mereset password. Semua sesi akun tersebut akan dicabut.
+                        </p>
+                    @endif
+                </div>
+            @endif
         </form>
         <x-slot:footer>
             <button class="ohs-btn" type="button" data-dismiss>Batal</button>

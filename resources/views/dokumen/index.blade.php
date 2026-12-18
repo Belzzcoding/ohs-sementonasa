@@ -58,8 +58,7 @@
                     @foreach ($items as $doc)
                         @php
                             $url = $doc['url'] ?? '';
-                            $valid = str_starts_with($url, 'https://')
-                                && filter_var($url, FILTER_VALIDATE_URL);
+                            $valid = \App\Models\Dokumen::tautanValid($url);
                         @endphp
 
                         {{-- Kartu dokumen --}}

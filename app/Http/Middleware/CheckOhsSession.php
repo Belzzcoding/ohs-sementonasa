@@ -12,19 +12,21 @@ class CheckOhsSession
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (! $user->active ||
-            $user->session_version !== $request->session()->get('ohs_session_version', 0) ||
-            now()->timestamp >= $request->session()->get('ohs_expires_at', 0)) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+        $session = $request->session();
+        $expiry = $session->get('ohs_expires_at');
 
-            return to_route('login')->withErrors(['login' => 'Sesi berakhir. Silakan masuk kembali.']);
+        if (! $user->active || $user->session_version !== $session->get('ohs_session_version')
+            || ! is_int($expiry) || now()->timestamp >= $expiry) {
+            Auth::logout();
+            $session->invalidate();
+            $session->regenerateToken();
+            $message = 'Sesi berakhir. Silakan masuk kembali.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 401)
+                : to_route('login')->withErrors(['login' => $message]);
         }
 
-        $response = $next($request);
-        $response->headers->set('Cache-Control', 'private, no-store');
-
-        return $response;
+        return $next($request);
     }
 }

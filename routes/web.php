@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AktivitasController;
+use App\Http\Controllers\Auth\KeamananController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
@@ -26,6 +27,12 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // logout
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::view('/akun/keamanan', 'auth.keamanan')->name('akun.keamanan');
+    Route::middleware('throttle:keamanan-akun')->group(function () {
+        Route::put('/akun/password', [KeamananController::class, 'password'])->name('akun.password');
+        Route::delete('/akun/sesi-lain', [KeamananController::class, 'keluarLain'])->name('akun.sesi-lain');
+    });
 
     Route::middleware('can:laporan.view')->group(function () {
         // Dashboard
@@ -81,7 +88,7 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
         });
     });
 
-    // Kelola Pengguna
+    // Riwayat Aktivitas dan Kelola Pengguna
     Route::get('/aktivitas', AktivitasController::class)->middleware('can:aktivitas.view')->name('aktivitas.index');
     Route::middleware('can:pengguna.manage')->group(function () {
         Route::resource('pengguna', PenggunaController::class)
