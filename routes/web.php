@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AktivitasController;
 use App\Http\Controllers\Auth\KeamananController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\ProfilController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KelolaDokumenController;
@@ -27,6 +28,20 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // logout
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // Sesi dan edit akun
+    Route::prefix('akun')->name('akun.')->group(function () {
+        Route::get('/sesi', [KeamananController::class, 'waktu'])->name('sesi');
+        Route::post('/aktivitas', [KeamananController::class, 'waktu'])->name('aktivitas');
+
+        Route::controller(ProfilController::class)->group(function () {
+            Route::get('/profil', 'edit')->name('profil');
+            Route::patch('/profil', 'nama')->name('nama');
+            Route::post('/email', 'kirim')->middleware('throttle:3,10,ohs-kirim:')->name('email');
+            Route::put('/email', 'verifikasi')->middleware('throttle:6,10,ohs-kode:')->name('verifikasi');
+            Route::delete('/email', 'batal')->name('batal');
+        });
+    });
 
     Route::view('/akun/keamanan', 'auth.keamanan')->name('akun.keamanan');
     Route::middleware('throttle:keamanan-akun')->group(function () {
@@ -93,6 +108,7 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     Route::middleware('can:pengguna.manage')->group(function () {
         Route::resource('pengguna', PenggunaController::class)
             ->parameters(['pengguna' => 'pengguna'])
+            ->middlewareFor('update', 'throttle:keamanan-akun')
             ->only(['index', 'store', 'update', 'destroy']);
         Route::patch('/pengguna/{pengguna}/pulihkan', [PenggunaController::class, 'restore'])
             ->withTrashed()->name('pengguna.restore');

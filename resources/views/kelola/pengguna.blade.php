@@ -150,7 +150,7 @@
             @endif
             <label>Nama lengkap<input name="nama_lengkap" required maxlength="255" value="{{ old('nama_lengkap', $account->nama_lengkap) }}"></label>
             <label>Username<input name="username" required maxlength="100" value="{{ old('username', $account->username) }}"></label>
-            <label>Email<input name="email" type="email" required maxlength="255" value="{{ old('email', $account->email) }}"></label>
+            <label>Email<input name="email" type="email" @readonly($own) required maxlength="255" value="{{ $own ? $account->email : old('email', $account->email) }}"></label>
             <label>Jabatan (opsional)<input name="jabatan" maxlength="100" value="{{ old('jabatan', $account->jabatan) }}"></label>
             <div class="grid grid-cols-2 gap-3">
                 <label>Role
@@ -173,6 +173,7 @@
                 {{ $own ? 'Role dan status akun sendiri hanya dapat diubah oleh Super Admin lain.' : 'Hak akses mengikuti role yang dipilih. Jabatan hanya untuk informasi profil.' }}
             </p>
             @if ($own)
+                <a href="{{ route('akun.profil') }}" class="ohs-btn">Ubah email di Edit profil</a>
                 <a href="{{ route('akun.keamanan') }}" class="ohs-btn">Ganti password di Keamanan akun</a>
             @else
                 <div class="grid gap-3 border-t border-slate-200 pt-4">

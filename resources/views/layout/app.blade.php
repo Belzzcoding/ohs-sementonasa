@@ -20,6 +20,7 @@
         <main class="p-4 sm:p-6 xl:pl-8">@yield('page')</main>
     </div>
     <x-toast />
+    <x-peringatan-sesi />
     @stack('dialogs')
 </body>
 </html>

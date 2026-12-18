@@ -86,6 +86,10 @@
             <dd>{{ auth()->user()->getRoleNames()->first() ?: "–" }}</dd>
         </dl>
 
+        <a href="{{ route('akun.profil') }}" class="ohs-btn ohs-primary mt-5 w-full justify-center">
+            <i data-lucide="user" class="size-4"></i>Edit profil
+        </a>
+
         {{-- Tombol tutup --}}
         <form method="dialog" class="mt-6 flex flex-wrap items-center justify-between gap-3">
             <a href="{{ route('akun.keamanan') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 hover:underline">

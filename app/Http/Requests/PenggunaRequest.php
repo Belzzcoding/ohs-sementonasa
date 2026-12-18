@@ -21,7 +21,8 @@ class PenggunaRequest extends FormRequest
 
         return [
             'nama_lengkap' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($account)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($account),
+                ...($account?->is($this->user()) ? [Rule::in([$account->email])] : [])],
             'username' => ['required', 'string', 'regex:/^[a-z0-9._@-]{1,100}$/D', Rule::unique('users')->ignore($account)],
             'jabatan' => ['nullable', 'string', 'max:100'],
             'active' => ['required', 'boolean'],
@@ -42,6 +43,7 @@ class PenggunaRequest extends FormRequest
         return [
             'required' => 'Kolom :attribute wajib diisi.',
             'unique' => ':attribute sudah dipakai, termasuk oleh akun dalam arsip.',
+            'email.in' => 'Gunakan Edit profil untuk mengubah email sendiri.',
             'email.email' => 'Format email tidak valid.',
             'username.regex' => 'Gunakan maksimal 100 karakter berupa huruf, angka, titik, garis bawah, @, atau tanda hubung.',
             'role.in' => 'Pilih salah satu dari empat role yang tersedia.',

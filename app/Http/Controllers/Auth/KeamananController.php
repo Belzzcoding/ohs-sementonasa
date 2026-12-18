@@ -71,4 +71,14 @@ class KeamananController extends Controller
         $session->put('ohs_session_version', $user->session_version);
         auth()->setUser($user);
     }
+
+    public function waktu(Request $request): array
+    {
+        return [
+            'sekarang' => now()->timestamp,
+            'diam' => $request->session()->get('ohs_idle_at'),
+            'maksimal' => $request->session()->get('ohs_expires_at'),
+            'tab' => $request->session()->get('ohs_tab'),
+        ];
+    }
 }

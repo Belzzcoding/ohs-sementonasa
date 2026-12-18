@@ -24,8 +24,9 @@
             </div>
         </div>
         <div class="text-[13px]">
-            <p class="text-slate-500">Batas waktu sesi ini</p>
+            <p class="text-slate-500">Batas maksimal sejak login</p>
             <p class="mt-0.5 font-semibold">{{ $batas }} WITA</p>
+            <p class="mt-1 text-slate-500">Sesi berakhir lebih awal setelah 15 menit tanpa aktivitas.</p>
         </div>
     </section>
 

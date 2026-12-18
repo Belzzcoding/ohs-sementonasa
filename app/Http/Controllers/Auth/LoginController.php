@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Aktivitas;
 use App\AturanPassword;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\CheckOhsSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -60,10 +61,7 @@ class LoginController extends Controller
         $user = $request->user();
         $user->last_login_at = now();
         $user->save();
-        $request->session()->put([
-            'ohs_expires_at' => now()->addHours(8)->timestamp,
-            'ohs_session_version' => $user->session_version,
-        ]);
+        CheckOhsSession::mulai($request);
 
         Aktivitas::sesi($user, true);
 
