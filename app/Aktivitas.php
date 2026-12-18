@@ -10,12 +10,12 @@ use Throwable;
 final class Aktivitas
 {
     public const MODUL = [
-        'sesi' => 'Sesi', 'pengguna' => 'Pengguna', 'dokumen' => 'Dokumen',
+        'aktivitas' => 'Riwayat Aktivitas', 'sesi' => 'Sesi', 'pengguna' => 'Pengguna', 'dokumen' => 'Dokumen',
         'kpi' => 'KPI', 'karyawan' => 'Karyawan', 'sot' => 'SOT',
     ];
 
     public const AKSI = [
-        'target' => 'Target pengamat', 'tindak' => 'Tindak lanjut',
+        'ekspor' => 'Diekspor', 'target' => 'Target pengamat', 'tindak' => 'Tindak lanjut',
         'kunci' => 'Periode dikunci', 'buka' => 'Periode dibuka kembali',
         'gagal' => 'Percobaan login gagal', 'cabut' => 'Sesi dicabut',
         'reset_email' => 'Reset password via email',
@@ -42,6 +42,11 @@ final class Aktivitas
             'username' => $pelaku->username, 'peran' => $pelaku->getRoleNames()->join(', ') ?: 'Tanpa role',
             'modul' => $modul, 'aksi' => $aksi, 'objek' => $objek, 'ringkasan' => $ringkasan,
         ]);
+    }
+
+    public static function ekspor(string $modul, string $periode, string $format): void
+    {
+        self::catat($modul, 'ekspor', $periode, self::MODUL[$modul]." · $format");
     }
 
     public static function sesi(User $pelaku, string $aksi): void

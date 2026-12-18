@@ -22,7 +22,12 @@
                         @unless (config('ohs.bersihkan')) Pembersihan otomatis belum diaktifkan. @endunless</p>
                 </div>
             </div>
-            <p class="text-xs font-medium text-slate-500">Zona waktu WITA (UTC+8)</p>
+            <div class="flex flex-wrap items-center gap-3">
+                <p class="text-xs font-medium text-slate-500">Zona waktu WITA (UTC+8)</p>
+                @if ($rows->total())
+                    <x-ekspor modul="aktivitas" :filter="$filter" title="Semua halaman sesuai filter yang diterapkan" />
+                @endif
+            </div>
         </header>
 
         <form method="GET" action="{{ route('aktivitas.index') }}"

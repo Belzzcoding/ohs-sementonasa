@@ -2,12 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\Pdf;
 use App\Models\Kpi;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class AdminController extends Controller
 {
+    public function ekspor(Request $request): Response
+    {
+        $periode = $request->validate(['periode' => ['required', 'date_format:Y-m']])['periode'];
+        $tahun = substr($periode, 0, 4);
+        $terbit = Kpi::whereBetween('periode', [$tahun.'-01', $tahun.'-12'])->whereNotNull('publikasi')
+            ->get(['periode', 'publikasi', 'terbit_at'])->keyBy('periode');
+        $kpi = $terbit->get($periode);
+        abort_unless($kpi, 404);
+        $tren = $terbit->map(fn (Kpi $row) => $row->publikasi['total']);
+
+        return Pdf::unduh('kpi', $periode, compact('kpi', 'tren', 'tahun'));
+    }
+
     public function index(Request $request): View
     {
         $terbit = Kpi::whereNotNull('publikasi');

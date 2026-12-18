@@ -2,26 +2,31 @@
 @section('title', 'Dashboard Utama Unit OHS')
 
 @section('content')
-<form id="period" method="GET" action="{{ route('dashboard') }}" class="mb-5 grid grid-cols-2 gap-3 text-sm text-slate-600 sm:flex sm:gap-4">
-    <label class="grid gap-1 sm:flex sm:items-center sm:gap-2">
-        Tahun
-        <select name="tahun" class="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-900 sm:py-2">
-            @foreach ($years as $y)
-                <option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>
-            @endforeach
-        </select>
-    </label>
-    <label class="grid gap-1 sm:flex sm:items-center sm:gap-2">
-        Bulan
-        <select name="bulan" class="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-900 sm:py-2">
-            @foreach ($months as $name)
-                <option value="{{ $loop->iteration }}" @selected($loop->iteration === $month)>
-                    {{ $name }}
-                </option>
-            @endforeach
-        </select>
-    </label>
-</form>
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <form id="period" method="GET" action="{{ route('dashboard') }}" class="grid grid-cols-2 gap-3 text-sm text-slate-600 sm:flex sm:gap-4">
+        <label class="grid gap-1 sm:flex sm:items-center sm:gap-2">
+            Tahun
+            <select name="tahun" class="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-900 sm:py-2">
+                @foreach ($years as $y)
+                    <option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="grid gap-1 sm:flex sm:items-center sm:gap-2">
+            Bulan
+            <select name="bulan" class="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-900 sm:py-2">
+                @foreach ($months as $name)
+                    <option value="{{ $loop->iteration }}" @selected($loop->iteration === $month)>
+                        {{ $name }}
+                    </option>
+                @endforeach
+            </select>
+        </label>
+    </form>
+    @if ($cards)
+        <x-ekspor modul="kpi" :filter="['periode' => sprintf('%04d-%02d', $year, $month)]" />
+    @endif
+</div>
 
 @php
     $period = $months[$month-1].' '.$year;

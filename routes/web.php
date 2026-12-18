@@ -72,6 +72,17 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
             ->middleware('can:karyawan.detail')->name('karyawan.daftar');
     });
 
+    Route::prefix('ekspor')->name('ekspor.')->middleware('throttle:10,1,ohs-ekspor:')->group(function () {
+        Route::post('/kpi', [AdminController::class, 'ekspor'])
+            ->middleware(['can:laporan.view', 'can:kpi.export'])->name('kpi');
+        Route::post('/sot', [SotController::class, 'ekspor'])
+            ->middleware(['can:laporan.view', 'can:sot.export'])->name('sot');
+        Route::post('/karyawan', [KaryawanController::class, 'ekspor'])
+            ->middleware(['can:laporan.view', 'can:karyawan.detail', 'can:karyawan.export'])->name('karyawan');
+        Route::post('/aktivitas', [AktivitasController::class, 'ekspor'])
+            ->middleware(['can:aktivitas.view', 'can:aktivitas.export'])->name('aktivitas');
+    });
+
     // Kelola Data
     Route::prefix('kelola')->name('kelola.')->middleware('can:kelola.view')->group(function () {
         Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');

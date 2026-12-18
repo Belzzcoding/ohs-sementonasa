@@ -2,21 +2,44 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\Pdf;
 use App\Models\Karyawan;
 use App\TargetSot;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SotController extends Controller
 {
     public function __invoke(Request $request): View
     {
+        return view('sot.index', $this->laporan($request));
+    }
+
+    public function ekspor(Request $request): Response
+    {
+        $request->validate([
+            'periode' => ['required', 'date_format:Y-m'],
+            'lokasi' => ['nullable', 'string', 'max:255'],
+            'departemen' => ['nullable', 'string', 'max:255'],
+            'workgroup' => ['nullable', 'string', 'max:255'],
+        ]);
+        $data = DB::transaction(fn () => $this->laporan($request));
+
+        return Pdf::unduh('sot', $data['periodeSot'], $data);
+    }
+
+    private function laporan(Request $request): array
+    {
         $ringkasan = DB::table('sot_bulanan')->orderByDesc('periode')->get(['periode', 'aktual', 'target_perusahaan'])->keyBy('periode');
         $bulan = $ringkasan->pluck('aktual', 'periode');
         if ($bulan->isEmpty()) {
-            return view('sot.index', compact('bulan'));
+            abort_if($request->isMethod('POST'), 404);
+
+            return compact('bulan');
         }
         $periodeSot = $this->pilihan($request, 'periode', $bulan->all()) ?: $bulan->keys()->first();
         $tahun = substr($periodeSot, 0, 4);
@@ -63,13 +86,16 @@ class SotController extends Controller
         $selesai = (int) $status->sum('jumlah') === $unsafe ? (int) $status->sum('selesai') : null;
         $terakhir = $status->max('terakhir');
 
-        return view('sot.index', compact('bulan', 'periodeSot', 'tahun', 'period', 'tren', 'loc', 'dept', 'wg',
-            'target', 'sasaran', 'status', 'selesai', 'terakhir', 'filter', 'bars', 'list', 'dokumen', 'observers', 'safe', 'unsafe', 'jumlahKaryawan'));
+        return compact('bulan', 'periodeSot', 'tahun', 'period', 'tren', 'loc', 'dept', 'wg',
+            'target', 'sasaran', 'status', 'selesai', 'terakhir', 'filter', 'bars', 'list', 'dokumen', 'observers', 'safe', 'unsafe', 'jumlahKaryawan');
     }
 
     private function pilihan(Request $request, string $key, array $options): string
     {
-        $value = $request->query($key);
+        $value = $request->input($key);
+        if ($request->isMethod('POST') && filled($value) && ! array_key_exists($value, $options)) {
+            throw ValidationException::withMessages(['ekspor' => 'Periode atau filter SOT tidak tersedia. Terapkan ulang filter.']);
+        }
 
         return is_string($value) && array_key_exists($value, $options) ? $value : '';
     }

@@ -69,7 +69,10 @@
     <section>
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2>Ringkasan Laporan SOT</h2>
-            <p>Periode: <b class="text-slate-900">{{ $period }}</b></p>
+            <div class="flex flex-wrap items-center gap-3">
+                <p>Periode: <b class="text-slate-900">{{ $period }}</b></p>
+                <x-ekspor modul="sot" :filter="['periode' => $periodeSot, 'lokasi' => $loc, 'departemen' => $dept, 'workgroup' => $wg]" />
+            </div>
         </div>
         <div class="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
             @foreach($cards as [$icon,$title,$sub,$value,$unit,$note])

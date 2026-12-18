@@ -16,7 +16,7 @@
     <div>
         <label class="block max-w-70 text-sm font-semibold">
             Periode data
-            <select id="emp-period" class="{{ $field }}"></select>
+            <select id="emp-period" form="ekspor-karyawan" name="periode" class="{{ $field }}"></select>
         </label>
 
         <dl class="mt-4 grid gap-3 @lg:grid-cols-2">
@@ -52,13 +52,16 @@
 
     @can('karyawan.detail')
     <section id="emp-list" data-url="{{ route('karyawan.daftar') }}" data-csrf="{{ csrf_token() }}" class="scroll-mt-24 {{ $panel }}">
-        <h2 class="text-lg font-semibold">Daftar Karyawan</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-semibold">Daftar Karyawan</h2>
+            <x-ekspor modul="karyawan" title="Semua halaman sesuai filter yang diterapkan" />
+        </div>
         <div class="mt-4 grid gap-3 text-sm font-semibold @2xl:grid-cols-2">
             <label class="min-w-0">Departemen
-                <select id="emp-dept" class="{{ $field }}"></select>
+                <select id="emp-dept" form="ekspor-karyawan" name="departemen" class="{{ $field }}"></select>
             </label>
             <label class="min-w-0">Cari karyawan
-                <input id="emp-search" maxlength="100" type="search" class="{{ $field }}" autocomplete="off"
+                <input id="emp-search" form="ekspor-karyawan" name="q" maxlength="100" type="search" class="{{ $field }}" autocomplete="off"
                     placeholder="Nama, nomor personel, atau jabatan">
             </label>
         </div>

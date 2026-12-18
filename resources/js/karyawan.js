@@ -1,31 +1,27 @@
 import Chart from "chart.js/auto";
 
 const el = (id) => document.getElementById("emp-" + id);
+const unduh = document.querySelector("#ekspor-karyawan button");
 const summary = JSON.parse(el("data").textContent);
 const periods = Object.keys(summary).sort();
-
 const period = el("period"),
     dept = el("dept"),
     search = el("search");
-
-    const number = (n) => n.toLocaleString("id-ID");
+const number = (n) => n.toLocaleString("id-ID");
 const order = new Intl.Collator("id-ID", { numeric: true, sensitivity: "base" })
     .compare;
-
 const month = (key, style = "long") =>
     new Date(key + "-01T00:00:00Z").toLocaleDateString("id-ID", {
         month: style,
         year: "numeric",
         timeZone: "UTC",
-});
-
+    });
 const day = new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "Asia/Makassar",
 });
-
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const total = (key) => Object.values(summary[key]).reduce((a, b) => a + b, 0);
 let page = 1,
@@ -75,7 +71,6 @@ function draw(id, type, labels, values, scales) {
             },
         ],
     };
-
     const chart = Chart.getChart(canvas);
     if (chart) {
         chart.data = data;
@@ -83,7 +78,6 @@ function draw(id, type, labels, values, scales) {
         chart.update();
         return;
     }
-
     new Chart(canvas, {
         type,
         data,
@@ -141,7 +135,6 @@ function trend() {
         keys.push(d.toISOString().slice(0, 7));
         d.setUTCMonth(d.getUTCMonth() + 1);
     }
-
     el("note").hidden = periods.length > 1;
     draw(
         "trend",
@@ -153,9 +146,11 @@ function trend() {
 }
 
 async function render(index = 1) {
+    if (unduh) unduh.disabled = true;
     clearTimeout(timer);
     pending?.abort();
-    pending = new AbortController();
+    const controller = new AbortController();
+    pending = controller;
     const { url, csrf } = el("list").dataset;
     el("rows").replaceChildren();
     el("pages").hidden = true;
@@ -169,24 +164,22 @@ async function render(index = 1) {
                 "Content-Type": "application/json",
                 "X-CSRF-TOKEN": csrf,
             },
-
             body: JSON.stringify({
                 periode: period.value,
                 departemen: dept.value,
                 q: search.value.trim(),
                 page: index,
-
             }),
-            signal: pending.signal,
+            signal: controller.signal,
         });
-
         if (!response.ok) throw new Error();
         const result = await response.json();
+        if (controller.signal.aborted) return;
+        if (unduh) unduh.disabled = !result.total;
         page = index;
         el("status").textContent = result.total
             ? `Menampilkan ${number(result.from)}–${number(result.to)} dari ${number(result.total)} karyawan`
             : "Tidak ada karyawan yang cocok.";
-
         for (const person of result.rows) {
             const row = el("rows").insertRow();
             for (const value of [
@@ -199,7 +192,6 @@ async function render(index = 1) {
                 row.insertCell().textContent = value || "–";
             }
         }
-
         el("table").hidden = !result.total;
         el("pages").hidden = !result.next && page === 1;
         el("prev").disabled = page === 1;
@@ -249,7 +241,11 @@ el("toggle").onclick = () => {
 };
 if (dept) {
     dept.onchange = () => render();
+    search.onkeydown = (e) => {
+        if (e.key === "Enter") e.preventDefault();
+    };
     search.oninput = () => {
+        if (unduh) unduh.disabled = true;
         pending?.abort();
         clearTimeout(timer);
         timer = setTimeout(() => render(), 300);
