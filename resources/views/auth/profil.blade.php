@@ -58,6 +58,11 @@
                 <div>
                     <p class="text-slate-500">Email aktif</p>
                     <p class="mt-1 font-medium wrap-anywhere">{{ $user->email }}</p>
+                    @if ($user->email_verified_at)
+                        <p class="mt-1 text-sm font-medium text-emerald-700">Terverifikasi</p>
+                    @else
+                        <p class="mt-1 text-sm font-medium text-amber-800">Belum terverifikasi</p>
+                    @endif
                 </div>
                 @error('email')<p role="alert" class="text-red-700">{{ $message }}</p>@enderror
                 @if ($pending)
@@ -83,15 +88,21 @@
                 @else
                     <form method="post" action="{{ route('akun.email') }}" class="space-y-4">
                         @csrf
-                        <label class="block font-medium">Email baru
+                        <label class="block font-medium">{{ $user->email_verified_at ? 'Email baru' : 'Email untuk diverifikasi' }}
                             <input type="email" name="email" class="{{ $input }}" autocomplete="email" required maxlength="255"
-                                value="{{ is_string(old('email')) ? old('email') : '' }}">
+                                value="{{ is_string(old('email')) ? old('email') : ($user->email_verified_at ? '' : $user->email) }}">
                         </label>
                         <label class="block font-medium">Password saat ini
                             <input type="password" name="current_password" class="{{ $input }}" autocomplete="current-password" required maxlength="256">
                         </label>
                         @error('current_password')<p role="alert" class="text-red-700">{{ $message }}</p>@enderror
-                        <p class="text-[13px] leading-5 text-slate-600">Email aktif tetap digunakan sampai kamu memasukkan kode verifikasi dari alamat baru.</p>
+                        <p class="text-[13px] leading-5 text-slate-600">
+                            @unless ($user->email_verified_at)
+                                Verifikasi email aktif untuk menggunakan fitur Lupa password. Kamu juga bisa memasukkan alamat baru.
+                            @else
+                                Email aktif tetap digunakan sampai kamu memverifikasi alamat baru.
+                            @endunless
+                        </p>
                         <button class="ohs-btn ohs-primary w-full sm:w-auto">Kirim kode verifikasi</button>
                     </form>
                 @endif

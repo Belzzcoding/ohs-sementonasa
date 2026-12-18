@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AktivitasController;
 use App\Http\Controllers\Auth\KeamananController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PemulihanController;
 use App\Http\Controllers\Auth\ProfilController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
@@ -22,6 +23,13 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::view('/', 'auth.login')->name('login');
     Route::post('/login', [LoginController::class,'store'])->name('login.store');
+
+    Route::view('/lupa-password', 'auth.lupa-password')->name('password.request');
+    Route::post('/lupa-password', [PemulihanController::class, 'kirim'])
+        ->middleware('throttle:20,10,ohs-lupa:')->name('password.email');
+    Route::view('/reset-password', 'auth.reset-password')->name('password.reset');
+    Route::post('/reset-password', [PemulihanController::class, 'simpan'])
+        ->middleware('throttle:15,10,ohs-reset:')->name('password.update');
 });
 
 // Authenticated Routes (pengguna sudah login)

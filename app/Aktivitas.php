@@ -15,6 +15,7 @@ final class Aktivitas
     ];
 
     public const AKSI = [
+        'reset_email' => 'Reset password via email',
         'password' => 'Ganti password', 'sesi_lain' => 'Keluar dari sesi lain',
         'masuk' => 'Masuk', 'keluar' => 'Keluar', 'tambah' => 'Ditambahkan',
         'ubah' => 'Diubah', 'arsip' => 'Diarsipkan', 'pulihkan' => 'Dipulihkan',
@@ -47,6 +48,12 @@ final class Aktivitas
         }
     }
 
+    public static function pemulihan(User $user): void
+    {
+        self::catat('sesi', 'reset_email', 'Akun #'.$user->getKey(),
+            'Password dipulihkan melalui email dan seluruh sesi lama dicabut', $user);
+    }
+
     public static function keamanan(User $user, bool $gantiPassword): void
     {
         self::catat('sesi', $gantiPassword ? 'password' : 'sesi_lain', 'Akun #'.$user->getKey(),
@@ -60,7 +67,7 @@ final class Aktivitas
         $detail = $roleLama && $roleLama !== $role ? "Role $roleLama → $role" : $role;
         if ($aksi === 'ubah') {
             $kolom = ['nama_lengkap' => 'nama', 'email' => 'email', 'username' => 'username', 'jabatan' => 'jabatan',
-                'active' => 'status', 'password' => 'kata sandi'];
+                'active' => 'status', 'password' => 'kata sandi', 'email_verified_at' => 'verifikasi email'];
             $diubah = array_intersect_key($kolom, $user->getChanges());
             if (! $diubah && $roleLama === $role) {
                 return;

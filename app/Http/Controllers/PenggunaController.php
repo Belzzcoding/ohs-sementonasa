@@ -67,11 +67,14 @@ class PenggunaController extends Controller
             }
 
             $user->fill($request->safe()->only(['nama_lengkap', 'email', 'username', 'jabatan']));
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
             $user->active = $active;
             if ($request->filled('password')) {
                 $user->password = Hash::make($request->validated('password'));
             }
-            if ($user->exists && ($roleChanged || $user->isDirty('password') || ! $active)) {
+            if ($user->exists && ($roleChanged || $user->isDirty(['email', 'password']) || ! $active)) {
                 $user->session_version++;
             }
             $user->save();

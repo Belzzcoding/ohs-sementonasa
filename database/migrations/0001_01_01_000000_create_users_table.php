@@ -23,6 +23,7 @@ return new class extends Migration
             $table->softDeletes();
             $table->boolean('active')->default(true);
 
+            $table->timestamp('email_verified_at')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

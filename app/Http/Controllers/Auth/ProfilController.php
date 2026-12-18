@@ -4,18 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Aktivitas;
 use App\AturanPassword;
+use App\EmailAkun;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Throwable;
 
 class ProfilController extends Controller
 {
@@ -59,30 +57,34 @@ class ProfilController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'email' => ['bail', 'required', 'string', 'email:rfc', 'max:255',
-                Rule::notIn([strtolower($user->email)]), Rule::unique('users', 'email')],
+                Rule::unique('users', 'email')->ignore($user)],
             'current_password' => AturanPassword::saatIni(),
         ], [
-            'email.required' => 'Masukkan email baru.',
+            'email.required' => 'Masukkan alamat email.',
             'email.email' => 'Periksa format alamat email.',
-            'email.not_in' => 'Masukkan alamat yang berbeda dari email aktif.',
             'email.unique' => 'Alamat ini tidak dapat digunakan.',
             'current_password.required' => 'Konfirmasi dengan password saat ini.',
             'current_password.current_password' => 'Password saat ini tidak sesuai.',
         ]);
 
         $email = $data['email'];
-        $domain = config('ohs.domain_email', []);
-        if ($domain && ! in_array(substr(strrchr($email, '@'), 1), $domain, true)) {
+        if (strcasecmp($email, $user->email) === 0) {
+            if ($user->email_verified_at) {
+                return to_route('akun.profil')->withErrors(['email' => 'Email aktif sudah terverifikasi.']);
+            }
+            $email = $user->email;
+        }
+        if (! EmailAkun::diizinkan($email)) {
             return to_route('akun.profil')->withErrors(['email' => 'Gunakan domain email perusahaan yang diizinkan.']);
         }
 
         $kode = (string) random_int(100000, 999999);
         $menit = self::MENIT;
-        $pesan = "Kode perubahan email Dashboard OHS Anda adalah $kode.\n\n".
+        $pesan = "Kode verifikasi email Dashboard OHS Anda adalah $kode.\n\n".
             "Masukkan kode ini di halaman Edit Profil dalam $menit menit. Jangan bagikan kode kepada siapa pun.\n".
             'Jika Anda tidak meminta perubahan ini, abaikan email ini.';
 
-        if (! $this->kirimPesan($email, 'Kode verifikasi email Unit OHS', $pesan)) {
+        if (! EmailAkun::kirim($email, 'Kode verifikasi email Unit OHS', $pesan)) {
             return to_route('akun.profil')->withErrors(['email' => 'Kode gagal dikirim. Periksa layanan email atau hubungi pengelola.']);
         }
 
@@ -119,15 +121,19 @@ class ProfilController extends Controller
                     throw ValidationException::withMessages(['email' => 'Permintaan sudah berubah atau kedaluwarsa. Minta kode baru.']);
                 }
                 $user->email = $pending['email'];
+                $user->email_verified_at = now();
                 $user->save();
-                DB::table('password_reset_tokens')->whereIn('email', [$pending['lama'], $user->email])->delete();
                 Aktivitas::pengguna($user, 'ubah');
             });
         } catch (UniqueConstraintViolationException) {
             return to_route('akun.profil')->withErrors(['email' => 'Alamat ini sudah digunakan. Pilih alamat lain.']);
         }
 
-        $terkirim = $this->kirimPesan($pending['lama'], 'Email akun Unit OHS telah berubah',
+        if ($pending['lama'] === $pending['email']) {
+            return to_route('akun.profil')->with('status', 'Email terverifikasi. Pemulihan password sudah tersedia.');
+        }
+
+        $terkirim = EmailAkun::kirim($pending['lama'], 'Email akun Unit OHS telah berubah',
             'Email akun Dashboard OHS telah diubah. Segera hubungi Super Admin jika Anda tidak melakukan perubahan ini.');
 
         return to_route('akun.profil')->with('status', $terkirim
@@ -166,21 +172,5 @@ class ProfilController extends Controller
     private function batasi(Request $request, array $kolom): void
     {
         abort_if(count($request->except(['_method', '_token', ...$kolom])) > 0, 403);
-    }
-
-    private function kirimPesan(string $tujuan, string $subjek, string $isi): bool
-    {
-        $mailer = config('mail.default');
-        if (in_array(config("mail.mailers.$mailer.transport"), ['log', 'array'], true) && ! app()->runningUnitTests()) {
-            return false;
-        }
-
-        try {
-            return Mail::raw($isi, fn ($mail) => $mail->to($tujuan)->subject($subjek)) !== null;
-        } catch (Throwable $e) {
-            Log::warning('Pengiriman email profil OHS gagal.', ['jenis' => $e::class]);
-
-            return false;
-        }
     }
 }
