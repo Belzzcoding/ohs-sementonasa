@@ -1,10 +1,11 @@
+import "./form";
+import "./panel";
+
 const has = (id) => Boolean(document.getElementById(id));
 
 if (has("drawer")) import("./ohs");
 if (has("peringatan-sesi")) import("./sesi");
-if (has("user-list") || has("dokumen-list")) import("./panel");
 if (has("kpi-form")) import("./kpi");
-if (has("target-sot") || has("tindak-sot")) import("./kelola-sot");
 
 const impor = document.getElementById("impor-bulanan");
 if (impor) {
@@ -37,3 +38,4 @@ if (impor) {
     window.addEventListener("pageshow", tampilkan);
     tampilkan();
 }
+if (has("target-sot") || has("tindak-sot")) import("./kelola-sot");

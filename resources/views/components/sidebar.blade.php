@@ -1,9 +1,16 @@
 <div class="flex h-full flex-col overflow-y-auto bg-[#0f172a] text-slate-200">
-    <a href="{{ route('dashboard') }}" class="flex min-h-18.5 items-center gap-2 border-b border-white/10 px-4">
-        <img src="{{ asset('assets/img/logo-semen-tonasa.png') }}" alt="" class="size-10">
-        <span class="text-xs"><strong class="block text-sm text-white">PT. SEMEN TONASA</strong>
-            Occupational Health &amp; Safety</span>
-    </a>
+    <div class="flex min-h-18.5 shrink-0 items-center border-b border-white/10 pl-4 pr-1 xl:pr-4">
+        <a href="{{ route('dashboard') }}" class="flex flex-1 items-center gap-2">
+            <img src="{{ asset('assets/img/logo-semen-tonasa.png') }}" alt="" class="size-10">
+            <span class="text-xs"><strong class="block text-sm text-white">PT. SEMEN TONASA</strong>
+                Occupational Health &amp; Safety</span>
+        </a>
+        <form method="dialog" class="xl:hidden">
+            <button type="submit" aria-label="Tutup menu" class="grid size-10 place-items-center rounded-lg hover:bg-white/10">
+                <i data-lucide="x" class="size-5"></i>
+            </button>
+        </form>
+    </div>
     <nav class="grid gap-1 p-3 text-sm font-medium" aria-label="Navigasi utama">
         <p class="ohs-nav-label">Menu utama</p>
         @foreach (['dashboard' => ['layout-dashboard', 'Dashboard'], 'sot' => ['clipboard-check', 'Laporan SOT'],
@@ -51,8 +58,5 @@
             @endcan
         @endcanany
     </nav>
-    <form method="dialog" class="px-3 pb-3 xl:hidden">
-        <button type="submit" class="w-full rounded-lg border border-white/30 py-2 text-sm">Tutup menu</button>
-    </form>
     <footer class="mt-auto border-t border-white/10 p-4 text-center text-xs">Est. 2026</footer>
 </div>

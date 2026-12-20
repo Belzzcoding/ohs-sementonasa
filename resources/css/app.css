@@ -228,3 +228,72 @@ html:has(#ohs) {
         animation: none !important;
     }
 }
+
+/* Ruang di bawah navbar tetap tersedia saat fokus berpindah lewat keyboard. */
+#ohs :is(a, button, input, summary, textarea, select, [role="alert"], #konten) {
+    scroll-margin-block: 6rem 1.5rem;
+}
+#ohs :is(input, textarea, [role="alert"]):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+#ohs :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="hidden"]) {
+    min-height: 2.5rem;
+    max-width: 100%;
+}
+#ohs :is([role="alert"], .ohs-btn, #ohs-toast, dialog) {
+    overflow-wrap: anywhere;
+}
+#ohs .ohs-btn { max-width: 100%; }
+#ohs :is(button,select):disabled { cursor: not-allowed; }
+#ohs #sidebar :focus-visible, #ohs #drawer :focus-visible { outline-color: #93c5fd; }
+#ohs-toast button { min-width: 2rem; min-height: 2rem; }
+.ohs-proses {
+    cursor: progress !important;
+    opacity: .8;
+}
+.ohs-proses > svg { display: none; }
+.ohs-proses::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    margin-inline-end: .4em;
+    vertical-align: -.12em;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ohs-proses::before { animation: ohs-putar .8s linear infinite; }
+}
+@keyframes ohs-putar { to { transform: rotate(360deg); } }
+
+/* Gunakan label kolom yang sama pada tampilan ringkas. */
+#emp-list { container-type: inline-size; }
+@container (width < 66rem) {
+    #emp-table table { display: block; min-width: 0; }
+    #emp-table thead { @apply sr-only; }
+    #emp-table tbody { display: block; border-top: 0; }
+    #emp-rows tr { display: grid; gap: .45rem; padding: 1rem; }
+    #emp-rows tr td { display: grid; grid-template-columns: 34% minmax(0,1fr); gap: .75rem; padding: 0; }
+    #emp-rows td::before { content: attr(data-label); font: 400 .8125rem/1.5 var(--font-sans); color: #475569; }
+    #emp-rows tr td:nth-child(2) {
+        display: block;
+        order: -1;
+        margin-bottom: .25rem;
+        font-size: .9375rem;
+        font-weight: 600;
+    }
+    #emp-rows td:nth-child(2)::before { display: none; }
+}
+@media (width < 32rem) {
+    #ohs > div > header { padding-inline: .75rem; gap: .5rem; }
+    #profile summary svg:last-child { display: none; }
+    #ohs > div > header h1 { font-size: .9375rem; overflow-wrap: anywhere; }
+    #clock { display: block; margin-top: .125rem; }
+}
+@media (width < 40rem) {
+    #ohs :is(input, textarea, select) { font-size: 1rem; }
+    #ohs .ohs-btn { min-height: 2.75rem; }
+}

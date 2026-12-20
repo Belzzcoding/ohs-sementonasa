@@ -10,7 +10,7 @@
 
     <link rel="icon" type="image/png" href="{{ asset('assets/img/logo-k3.png') }}">
 
-    @vite('resources/css/app.css')
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 <body class="grid min-h-dvh place-items-center bg-linear-to-br from-[#edf3fa] to-[#d6e3f2] p-4 md:p-6 font-sans text-slate-900 antialiased">

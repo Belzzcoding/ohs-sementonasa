@@ -5,9 +5,7 @@ const format = new Intl.NumberFormat("id-ID", {
     maximumFractionDigits: 1,
 });
 const persen = (n) => (n == null ? "–" : format.format(n) + "%");
-let timer,
-    pending,
-    dirty = false;
+let timer, pending;
 
 function render(result = {}) {
     form.querySelectorAll("[data-score]").forEach((node) => {
@@ -45,7 +43,6 @@ async function preview() {
 }
 
 form.addEventListener("input", () => {
-    dirty = true;
     el("status").textContent = "Belum disimpan";
     if (el("publish")) el("publish").disabled = true;
     clearTimeout(timer);
@@ -56,14 +53,7 @@ form.addEventListener("input", () => {
 });
 
 form.addEventListener("submit", () => {
-    dirty = false;
     clearTimeout(timer);
     pending?.abort();
-});
-window.addEventListener("beforeunload", (event) => {
-    if (dirty) {
-        event.preventDefault();
-        event.returnValue = true;
-    }
 });
 if (document.querySelector('[role="alert"]')) preview();

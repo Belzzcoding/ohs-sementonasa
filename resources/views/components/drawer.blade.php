@@ -13,3 +13,8 @@
         @endisset
     </div>
 </dialog>
+@if ($attributes->has('data-back'))
+    <x-confirm-modal id="buang-isian" title="Buang perubahan?" confirm="Buang perubahan" cancel="Lanjutkan mengedit">
+        Perubahan di formulir ini belum disimpan. Jika panel ditutup, perubahan akan hilang.
+    </x-confirm-modal>
+@endif

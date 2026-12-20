@@ -121,6 +121,10 @@ document.addEventListener("click", (e) => {
     }
     if (e.target === drawer) drawer.close();
 });
+profile.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !profile.contains(event.relatedTarget))
+        profile.open = false;
+});
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && profile.open) {
         profile.open = false;
@@ -137,8 +141,22 @@ const fmt = new Intl.DateTimeFormat("id-ID", {
     minute: "2-digit",
     timeZone: "Asia/Makassar",
 });
-const tick = () => (el("clock").textContent = fmt.format(new Date()) + " WITA");
-if (el("clock") && !el("clock").hidden) {
+const clock = el("clock");
+if (clock && !clock.hidden) {
+    const compact = matchMedia("(max-width: 32rem)");
+    const jam = new Intl.DateTimeFormat("id-ID", {
+        timeStyle: "short",
+        timeZone: "Asia/Makassar",
+    });
+    function tick() {
+        const now = new Date();
+        clock.dateTime = now.toISOString();
+        clock.title = fmt.format(now) + " WITA";
+        clock.textContent = compact.matches
+            ? jam.format(now) + " WITA"
+            : clock.title;
+    }
+    compact.addEventListener("change", tick);
     tick();
     setInterval(tick, 10000);
 }
@@ -152,15 +170,25 @@ if (el("sot")) import("./sot.js");
 const toast = el("ohs-toast");
 if (toast) {
     let timer;
+    function jadwalkanTutup() {
+        clearTimeout(timer);
+        if (toast.matches(":focus-within, :hover")) return;
+        timer = setTimeout(() => {
+            toast.hidden = true;
+        }, 5500);
+    }
+    toast.addEventListener("pointerenter", () => clearTimeout(timer));
+    toast.addEventListener("pointerleave", jadwalkanTutup);
+    toast.addEventListener("focusin", () => clearTimeout(timer));
+    toast.addEventListener("focusout", () => queueMicrotask(jadwalkanTutup));
     function notify(message) {
         clearTimeout(timer);
         toast.querySelector("span").textContent = message;
         toast.hidden = false;
-        timer = setTimeout(() => {
-            toast.hidden = true;
-        }, 4200);
+        jadwalkanTutup();
     }
     toast.querySelector("button").onclick = () => {
+        clearTimeout(timer);
         toast.hidden = true;
     };
     window.addEventListener("ohs:toast", (e) => notify(e.detail));

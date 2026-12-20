@@ -153,7 +153,10 @@ async function render(index = 1) {
     pending = controller;
     const { url, csrf } = el("list").dataset;
     el("rows").replaceChildren();
-    el("pages").hidden = true;
+    for (const id of ["table", "pages", "retry", "reset", "login"])
+        el(id).hidden = true;
+    el("loading").hidden = false;
+    el("list").setAttribute("aria-busy", "true");
     el("status").textContent = "Memuat data karyawan…";
 
     try {
@@ -172,6 +175,18 @@ async function render(index = 1) {
             }),
             signal: controller.signal,
         });
+        if (controller.signal.aborted) return;
+        if (response.redirected || [401, 419].includes(response.status)) {
+            el("status").textContent =
+                "Sesi berakhir. Buka kembali aplikasi untuk melanjutkan.";
+            el("login").hidden = false;
+            return;
+        }
+        if (response.status === 403) {
+            el("status").textContent =
+                "Akses ke rincian karyawan dibatasi. Hubungi Super Admin.";
+            return;
+        }
         if (!response.ok) throw new Error();
         const result = await response.json();
         if (controller.signal.aborted) return;
@@ -189,18 +204,28 @@ async function render(index = 1) {
                 person.departemen,
                 retirement(person.tanggal_pensiun),
             ]) {
-                row.insertCell().textContent = value || "–";
+                const cell = row.insertCell();
+                cell.dataset.label = judul[cell.cellIndex];
+                cell.textContent = value || "–";
             }
         }
+        el("reset").hidden = Boolean(result.total);
         el("table").hidden = !result.total;
         el("pages").hidden = !result.next && page === 1;
         el("prev").disabled = page === 1;
         el("next").disabled = !result.next;
     } catch (error) {
-        if (error.name === "AbortError") return;
-        el("table").hidden = true;
+        if (controller.signal.aborted) return;
+        el("retry").hidden = false;
+        el("retry").onclick = () => render(index);
         el("status").textContent =
-            "Data tidak dapat dimuat. Periksa koneksi dan muat ulang halaman.";
+            "Data tidak dapat dimuat. Periksa koneksi lalu coba lagi.";
+    } finally {
+        // Respons lama tidak boleh menutup indikator permintaan terbaru.
+        if (controller === pending) {
+            el("loading").hidden = true;
+            el("list").removeAttribute("aria-busy");
+        }
     }
 }
 
@@ -239,7 +264,16 @@ el("toggle").onclick = () => {
     expanded = !expanded;
     bars();
 };
+const judul = [...document.querySelectorAll("#emp-table th")].map(
+    (th) => th.textContent,
+);
 if (dept) {
+    el("reset").onclick = () => {
+        search.value = "";
+        dept.value = "";
+        dept.dispatchEvent(new Event("change"));
+        search.focus();
+    };
     dept.onchange = () => render();
     search.onkeydown = (e) => {
         if (e.key === "Enter") e.preventDefault();
