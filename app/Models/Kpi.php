@@ -51,7 +51,7 @@ class Kpi extends Model
                 } else {
                     $score = match (true) {
                         $fixed === 0 => $actual == 0 ? 100 : 0,
-                        $fixed !== null => (2 - $actual / $target) * 100,
+                        $fixed !== null => max(0, (2 - $actual / $target) * 100),
                         $target == 0 => 100,
                         default => $actual / $target * 100,
                     };
