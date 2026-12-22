@@ -28,10 +28,10 @@ if (panel) {
     }
 }
 
-const modal = document.querySelector("#user-confirm, #dokumen-confirm");
-const target = document.querySelector("#target-name, #dokumen-target");
+const modal = document.querySelector("#user-confirm, #dokumen-confirm, #agenda-confirm");
+const target = document.querySelector("#target-name, #dokumen-target, #agenda-target");
 for (const form of document.querySelectorAll(
-    "form[data-confirm], form[data-dokumen-confirm]",
+    "form[data-confirm], form[data-dokumen-confirm], form[data-agenda-confirm]",
 )) {
     let disetujui = false;
     form.addEventListener("submit", (event) => {

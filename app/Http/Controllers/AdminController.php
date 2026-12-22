@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\Pdf;
 use App\Models\Kpi;
+use App\Models\Agenda;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -65,6 +66,7 @@ class AdminController extends Controller
             'years' => $years, 'year' => $year, 'months' => Kpi::BULAN, 'month' => $month,
             'trend' => $trend, 'cards' => $cards, 'target' => Kpi::AMBANG,
             'previousTotal' => $previous['total'] ?? null,
+            'agendaMendatang' => Agenda::mendatang()->take(3)->get(),
         ]);
     }
 }

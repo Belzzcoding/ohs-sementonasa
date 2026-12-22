@@ -28,7 +28,7 @@
                     <i data-lucide="chevron-down" class="ml-auto size-4 transition-transform group-open:rotate-180"></i>
                 </summary>
                 <div class="my-1 ml-5 grid gap-1 border-l border-slate-700 pl-3">
-                    @foreach (['kpi' => 'KPI', 'sot' => 'SOT', 'dokumen' => 'Dokumen', 'karyawan' => 'Karyawan'] as $key => $label)
+                    @foreach (['kpi' => 'KPI', 'sot' => 'SOT', 'dokumen' => 'Dokumen', 'karyawan' => 'Karyawan', 'agenda' => 'Agenda'] as $key => $label)
                         <a href="{{ route('kelola.'.$key.'.index') }}" class="ohs-nav-link py-2.5!"
                             @if(request()->routeIs('kelola.'.$key.'.*')) aria-current="page" @endif>
                             Data {{ $label }}

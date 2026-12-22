@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Models\User;
+use App\Models\Agenda;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -11,7 +12,7 @@ final class Aktivitas
 {
     public const MODUL = [
         'aktivitas' => 'Riwayat Aktivitas', 'sesi' => 'Sesi', 'pengguna' => 'Pengguna', 'dokumen' => 'Dokumen',
-        'kpi' => 'KPI', 'karyawan' => 'Karyawan', 'sot' => 'SOT',
+        'kpi' => 'KPI', 'karyawan' => 'Karyawan', 'sot' => 'SOT', 'agenda' => 'Agenda',
     ];
 
     public const AKSI = [
@@ -24,6 +25,7 @@ final class Aktivitas
         'ubah' => 'Diubah', 'arsip' => 'Diarsipkan', 'pulihkan' => 'Dipulihkan',
         'hapus' => 'Dihapus permanen', 'draf' => 'Draf disimpan', 'terbit' => 'Diterbitkan',
         'impor' => 'Diimpor', 'ganti' => 'Diganti',
+        'batal' => 'Dibatalkan', 'selesai' => 'Diselesaikan',
     ];
 
     private static function catat(string $modul, string $aksi, string $objek, string $ringkasan, ?User $pelaku = null): void
@@ -141,5 +143,18 @@ final class Aktivitas
         $unit = $modul === 'sot' ? 'temuan' : 'karyawan';
         $angka = number_format($jumlah, 0, ',', '.');
         self::catat($modul, $versi === 1 ? 'impor' : 'ganti', $periode, "$angka $unit · Versi $versi");
+    }
+
+    public static function agenda(Agenda $agenda, string $aksi, ?string $ringkasan = null): void
+    {
+        $pesan = match ($aksi) {
+            'tambah' => 'Agenda ditambahkan',
+            'ubah' => 'Agenda diubah',
+            'batal' => 'Agenda dibatalkan',
+            'selesai' => 'Agenda diselesaikan',
+            default => 'Aktivitas agenda',
+        };
+        $teks = $ringkasan ? "$pesan · $ringkasan" : $pesan;
+        self::catat('agenda', $aksi, 'Agenda #'.$agenda->getKey(), $teks);
     }
 }

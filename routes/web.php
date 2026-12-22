@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AktivitasController;
 use App\Http\Controllers\Auth\KeamananController;
 use App\Http\Controllers\Auth\LoginController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Auth\ProfilController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KelolaDokumenController;
+use App\Http\Controllers\KelolaAgendaController;
 use App\Http\Controllers\KelolaKaryawanController;
 use App\Http\Controllers\KelolaKpiController;
 use App\Http\Controllers\KelolaSotController;
@@ -70,6 +72,9 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
         Route::get('/karyawan', KaryawanController::class)->name('karyawan');
         Route::post('/karyawan/daftar', [KaryawanController::class, 'daftar'])
             ->middleware('can:karyawan.detail')->name('karyawan.daftar');
+        // Agenda
+        Route::get('/agenda', [AgendaController::class, 'index'])->name('agenda');
+        Route::get('/agenda/{agenda}', [AgendaController::class, 'show'])->name('agenda.show');
     });
 
     Route::prefix('ekspor')->name('ekspor.')->middleware('throttle:10,1,ohs-ekspor:')->group(function () {
@@ -135,6 +140,15 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
             Route::put('/{dokumen}', 'update')->middleware('can:data.update')->name('update');
             Route::delete('/{dokumen}', 'destroy')->middleware('can:data.delete')->name('destroy');
             Route::patch('/{dokumen}/pulihkan', 'restore')->middleware('can:data.restore')->withTrashed()->name('restore');
+        });
+
+        // Agenda
+        Route::prefix('agenda')->name('agenda.')->controller(KelolaAgendaController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('can:data.create')->name('store');
+            Route::put('/{agenda}', 'update')->middleware('can:data.update')->name('update');
+            Route::patch('/{agenda}/batalkan', 'batalkan')->middleware('can:data.update')->name('batalkan');
+            Route::patch('/{agenda}/selesai', 'selesai')->middleware('can:data.update')->name('selesai');
         });
     });
 

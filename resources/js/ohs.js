@@ -38,6 +38,15 @@ import {
     TriangleAlert,
     Target,
     ChevronRight,
+    CalendarDays,
+    CalendarPlus,
+    Clock,
+    MapPin,
+    Ban,
+    CircleCheck,
+    HardHat,
+    BookOpen,
+    Briefcase,
 } from "lucide";
 
 createIcons({
@@ -80,6 +89,15 @@ createIcons({
         TriangleAlert,
         Target,
         ChevronRight,
+        CalendarDays,
+        CalendarPlus,
+        Clock,
+        MapPin,
+        Ban,
+        CircleCheck,
+        HardHat,
+        BookOpen,
+        Briefcase,
     },
 });
 
@@ -226,4 +244,20 @@ if (el("emp-data")) {
             ["emp-dept", "departemen"],
         ]),
     );
+}
+
+const batalAgenda = document.getElementById("agenda-batal");
+if (batalAgenda) {
+    const form = document.getElementById("agenda-batal-form");
+    const target = document.getElementById("agenda-batal-target");
+    document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-batal-agenda]");
+        if (!btn) return;
+        form.action = btn.dataset.url;
+        target.textContent = btn.dataset.judul;
+        batalAgenda.showModal();
+    });
+    batalAgenda.addEventListener("close", () => {
+        if (batalAgenda.returnValue !== "confirm") form.reset();
+    });
 }
