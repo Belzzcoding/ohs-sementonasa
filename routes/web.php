@@ -39,6 +39,9 @@ Route::middleware(['auth', CheckOhsSession::class])->group(function () {
     // logout
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
+    // Portal Terpadu
+    Route::view('/portal-terpadu', 'portal.index')->name('portal');
+
     Route::prefix('akun')->name('akun.')->group(function () {
         Route::get('/sesi', [KeamananController::class, 'waktu'])->name('sesi');
         Route::post('/aktivitas', [KeamananController::class, 'waktu'])->name('aktivitas');

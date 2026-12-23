@@ -57,6 +57,12 @@
                 </a>
             @endcan
         @endcanany
+
+        <p class="ohs-nav-label mt-3 border-t border-white/10 pt-5!">Ekstra</p>
+        <a href="{{ route('portal') }}" class="ohs-nav-link"
+            @if(request()->routeIs('portal')) aria-current="page" @endif>
+            <i data-lucide="external-link" class="size-4.5 shrink-0"></i>Portal Terpadu
+        </a>
     </nav>
     <footer class="mt-auto border-t border-white/10 p-4 text-center text-xs">Est. 2026</footer>
 </div>
